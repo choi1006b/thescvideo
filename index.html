@@ -164,6 +164,15 @@
     .edit-grid label, .edit-label { font-size: 11px; color: var(--text-muted); }
     @media (max-width: 600px) { .edit-grid { grid-template-columns: 1fr; } }
     /* 📢 공지사항 */
+    .urgent-badge { display: inline-block; font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(239,68,68,0.22); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.6); margin-left: 4px; vertical-align: middle; animation: urgentPulse 1.8s ease-in-out infinite; }
+    @keyframes urgentPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.0); } 50% { box-shadow: 0 0 0 3px rgba(239,68,68,0.25); } }
+    .ticket-card.is-urgent, .inbox-card.is-urgent { border-color: rgba(239,68,68,0.55) !important; box-shadow: 0 0 0 1px rgba(239,68,68,0.25) inset; }
+    .event-chip.is-urgent, .edit-bar.is-urgent { outline: 2px solid #EF4444; outline-offset: -2px; }
+    .kind-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 6px; }
+    .kind-new { background: rgba(0,163,224,0.18); color: #7DD3FC; border: 1px solid rgba(0,163,224,0.45); }
+    .kind-edit { background: rgba(168,85,247,0.2); color: #D8B4FE; border: 1px solid rgba(168,85,247,0.5); }
+    .kind-change { background: rgba(245,158,11,0.18); color: #FCD34D; border: 1px solid rgba(245,158,11,0.45); }
+    .change-note { font-size: 11.5px; color: #E9D5FF; background: rgba(168,85,247,0.08); border: 1px dashed rgba(168,85,247,0.45); border-radius: 6px; padding: 6px 8px; margin: 6px 0; white-space: pre-wrap; word-break: break-all; }
     .cal-info-row { display: flex; gap: 12px; align-items: stretch; margin-bottom: 12px; }
     .cal-info-row > div { margin-bottom: 0 !important; }
     .cal-info-row .notice-board { flex: 2; min-width: 0; }
@@ -1388,6 +1397,25 @@
       renderCalendar();
     };
 
+    // 🚨 급건 여부 ("급건 슬롯 사용 (월 2회 제한…)" / "사용 안함")
+    function isUrgent(r) { const u = String(r.urgent || ""); return /급건/.test(u) && !/안함|미사용|사용 ?안/.test(u); }
+    const URGENT_BADGE = '<span class="urgent-badge">🚨 급건</span>';
+
+    // 승인 대기 판단 + 접수 종류 (신규 / 신청서 수정 / 웹 일정 변경)
+    function isPendingStatus(st) { return /대기|변경|재확인/.test(String(st || "")); }
+    function requestKind(r) {
+      const st = String(r.status || "");
+      if (/수정/.test(st) && /재확인/.test(st)) return { cls: "kind-edit", label: "✏️ 신청서 수정 — 재확인" };
+      if (/변경/.test(st)) return { cls: "kind-change", label: "📅 일정·장소 변경 — 재검토" };
+      if (/대기/.test(st)) return { cls: "kind-new", label: "🆕 신규 신청" };
+      return null;
+    }
+    // 비고에 자동 기록된 마지막 '[신청 수정 …]'(신청자) 또는 '[웹 수정 …]'(영상팀) 줄
+    function lastChangeNote(r) {
+      const lines = String(r.memo || "").split(/\n/).filter(l => /^\[(신청|웹) 수정/.test(l.trim()));
+      return lines.length ? lines[lines.length - 1].trim() : "";
+    }
+
     // 진행 범위(체크박스: "촬영", "편집", "촬영, 편집")
     function isShootOnly(r) { const sc = String(r.workScope || ""); return (/촬영/.test(sc) && !/편집/.test(sc)) || /촬영만|촬영 만/.test(sc); }
 
@@ -1441,7 +1469,7 @@
     function renderInbox() {
       const inboxContainer = document.getElementById("videoTeamInbox");
       const inboxGrid = document.getElementById("inboxGrid");
-      const pendingList = gData.requests.filter(r => r.status.includes("대기") || r.status.includes("변경"));
+      const pendingList = gData.requests.filter(r => isPendingStatus(r.status));
       const countEl = document.getElementById("inboxCount");
       if (countEl) countEl.innerText = pendingList.length + "건";
 
@@ -1453,25 +1481,28 @@
       if (!inboxGrid) return;
       inboxGrid.innerHTML = "";
 
-      const confirmedShoots = gData.requests.filter(r => !r.status.includes("대기") && !r.status.includes("반려"));
+      // 확정된 촬영(승인 대기·재확인 중인 건 제외)과만 일정 중복 비교
+      const confirmedShoots = gData.requests.filter(r => !isPendingStatus(r.status) && !r.status.includes("반려"));
 
       pendingList.forEach(r => {
         const rParts = parseDateParts(r.shootDate);
         const conflict = confirmedShoots.find(c => {
-          if (!rParts) return false;
+          if (!rParts || c === r) return false;
           const cParts = parseDateParts(c.shootDate);
           return cParts && cParts.year === rParts.year && cParts.month === rParts.month && cParts.day === rParts.day;
         });
 
         inboxGrid.innerHTML += `
-          <div class="inbox-card ${conflict ? 'conflict' : ''}" style="cursor:pointer;" onclick="openDetailModal(${r.idx})" title="클릭하면 의뢰 내용 전체를 확인합니다">
+          <div class="inbox-card ${conflict ? 'conflict' : ''}${isUrgent(r) ? ' is-urgent' : ''}" style="cursor:pointer;" onclick="openDetailModal(${r.idx})" title="클릭하면 의뢰 내용 전체를 확인합니다">
+            ${requestKind(r) ? `<span class="kind-badge ${requestKind(r).cls}">${requestKind(r).label}</span>` : ""}
             <div class="inbox-card-top">
               <div>
                 <div class="inbox-dept">${esc(r.dept)} · ${esc(r.applicant)}</div>
-                <div class="inbox-proj" title="${esc(dupHint(r))}">${esc(displayName(r))} ${r.workScope ? `<span class="scope-chip">${esc(r.workScope)}</span>` : ''}</div>
+                <div class="inbox-proj" title="${esc(dupHint(r))}">${esc(displayName(r))}${isUrgent(r) ? URGENT_BADGE : ""} ${r.workScope ? `<span class="scope-chip">${esc(r.workScope)}</span>` : ''}</div>
               </div>
               ${conflict ? `<span class="conflict-badge">🚨 일정 중복 (${esc(displayName(conflict))})</span>` : ''}
             </div>
+            ${lastChangeNote(r) ? `<div class="change-note">${esc(lastChangeNote(r))}</div>` : ""}
             <div class="inbox-info-grid">
               <div>📅 <strong>촬영희망:</strong> ${esc(r.shootDate)} (${esc(r.timeSlot)})</div>
               <div>📍 <strong>장소:</strong> ${esc(r.shootPlace)} | 🎬 <strong>유형:</strong> ${esc(r.videoType)}${countsText(r) ? ` | 🎞️ <strong>개수:</strong> ${esc(countsText(r))}` : ""}</div>
@@ -1775,7 +1806,8 @@
       ["all",       "전체",          () => true],
       ["week",      "이번 주 일정",   r => isThisWeek(scheduleDateOf(r))],
       ["unassigned","담당자 미배정",  r => managersOf(r).length === 0],
-      ["pending",   "승인 대기",      r => /대기|변경/.test(r.status)],
+      ["pending",   "승인 대기",      r => isPendingStatus(r.status)],
+      ["urgent",    "🚨 급건",        r => isUrgent(r)],
       ["nodate",    "일정 없음",      r => !scheduleDateOf(r)]
     ];
     function searchText(r) {
@@ -1874,7 +1906,7 @@
         } else if (hasNoShootDate(r)) {
           hideBtnHtml = `<button class="btn-action sec" style="width:100%; justify-content:center; font-size:11px; margin-top:4px; color:var(--text-muted);" onclick="event.stopPropagation(); setRequestHidden(${idx}, true)">🙈 목록에서 숨기기 (관리자 PIN · 촬영 일정 없는 건)</button>`;
         }
-        const isPending = r.status.includes("대기") || r.status.includes("변경");
+        const isPending = isPendingStatus(r.status);
         let deptClass = "";
         if (r.dept.includes("외주")) deptClass = " outsource";
         else if (r.dept.includes("대표")) deptClass = " ceo";
@@ -1892,14 +1924,14 @@
         const refCount = extractUrls(r.refLink).length;
 
         grid.innerHTML += `
-          <div class="ticket-card${(past || r.hidden) ? ' is-past' : ''}" id="req-card-${idx}" onclick="openDetailModal(${idx})">
+          <div class="ticket-card${(past || r.hidden) ? ' is-past' : ''}${isUrgent(r) ? ' is-urgent' : ''}" id="req-card-${idx}" onclick="openDetailModal(${idx})">
             <div class="ticket-top">
               <span class="ticket-dept${deptClass}">🏢 ${esc(r.dept)} · ${esc(r.applicant)}</span>
               <span>
                 <span class="status-chip ${isPending ? 'wait' : 'success'}">${esc(r.status)}</span>${past ? '<span class="past-chip">지난 일정</span>' : ''}${manualHidden ? '<span class="past-chip">🙈 숨김</span>' : ''}
               </span>
             </div>
-            <div class="ticket-proj" title="${esc(dupHint(r))}">${esc(displayName(r))} ${r.workScope ? `<span class="scope-chip">${esc(r.workScope)}</span>` : ''}</div>
+            <div class="ticket-proj" title="${esc(dupHint(r))}">${esc(displayName(r))}${isUrgent(r) ? URGENT_BADGE : ""} ${r.workScope ? `<span class="scope-chip">${esc(r.workScope)}</span>` : ''}</div>
             <div class="ticket-body">
               <div class="ticket-field"><span class="ticket-field-label">🎬 영상 유형</span><span class="ticket-field-val" style="color:var(--sc-cyan);">${esc(r.videoType)}</span></div>
               ${countsText(r) ? `<div class="ticket-field"><span class="ticket-field-label">🎞️ 제작 개수</span><span class="ticket-field-val" style="color:#C4B5FD; font-weight:700;">${esc(countsText(r))}</span></div>` : ""}
@@ -1945,7 +1977,7 @@
       if (!r) return;
       detailReqIdx = idx;
 
-      document.getElementById("detailTitle").innerText = `📋 [${r.dept}] ${displayName(r)}`;
+      document.getElementById("detailTitle").innerText = `📋 [${r.dept}] ${displayName(r)}${isUrgent(r) ? "  🚨 급건" : ""}`;
 
       const meta = [
         ["신청자", r.applicant], ["진행 범위", r.workScope || "-"], ["영상 유형", r.videoType],
@@ -1968,6 +2000,9 @@
       const fileHtml = (fVal && fVal !== "-") ? `<div class="detail-section-body">${linkify(fVal)}</div>` : '<div class="detail-empty">없음</div>';
 
       document.getElementById("detailPaneInfo").innerHTML = `
+        ${requestKind(r) ? `<span class="kind-badge ${requestKind(r).cls}">${requestKind(r).label}</span>` : ""}
+        ${lastChangeNote(r) ? `<div class="change-note">${esc(lastChangeNote(r))}</div>` : ""}
+        ${isUrgent(r) ? `<div style="font-size:12px; font-weight:700; color:#FCA5A5; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.45); border-radius:6px; padding:7px 10px; margin-bottom:10px;">🚨 급건 슬롯 사용 의뢰 — ${esc(r.urgent)}</div>` : ""}
         ${r.dupNo ? `<div style="font-size:12px; color:#FBBF24; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); border-radius:6px; padding:7px 10px; margin-bottom:10px;">🔢 ${esc(dupHint(r))}</div>` : ""}
         <div class="detail-meta-grid">${meta}</div>
         ${detailSection("🎯 스크립트 제작 시 필수 내용 · 필수 컷 (소구점 포인트)", r.scriptReq ? `<div class="detail-section-body">${linkify(r.scriptReq)}</div>` : '<div class="detail-empty">작성된 내용이 없습니다.</div>', "highlight-usp")}
@@ -1976,7 +2011,7 @@
         ${detailSection("👥 출연자 정보 · 제작 포맷", r.cast ? `<div class="detail-section-body">${linkify(r.cast)}</div>` : '<div class="detail-empty">없음</div>')}
         ${detailSection("📁 별도 파일", fileHtml)}
         ${r.memo ? detailSection("🗒️ 비고", `<div class="detail-section-body">${linkify(r.memo)}</div>`) : ""}
-        ${(r.status.includes("대기") || r.status.includes("변경")) ? `
+        ${isPendingStatus(r.status) ? `
         <div class="detail-actions" style="padding:10px; border:1px solid rgba(245,158,11,0.35); border-radius:8px; background:rgba(245,158,11,0.06);">
           <div style="width:100%; font-size:12px; font-weight:700; color:#FBBF24;">📥 승인 대기 중인 의뢰입니다 — 내용 확인 후 바로 처리할 수 있습니다</div>
           <button class="btn-inbox-accept" style="flex:1;" onclick="closeDetailModal(); acceptRequest(${idx})">🔒 수락 (관리자 PIN)</button>
@@ -2178,12 +2213,12 @@
           const { r, kind, start, end } = sg.it;
           const dc = deptClassOf(r.dept);
           const bar = document.createElement("div");
-          bar.className = `edit-bar ${dc.cls}${sg.contL ? " cont-left" : ""}${sg.contR ? " cont-right" : ""}`;
+          bar.className = `edit-bar ${dc.cls}${isUrgent(r) ? " is-urgent" : ""}${sg.contL ? " cont-left" : ""}${sg.contR ? " cont-right" : ""}`;
           bar.style.gridColumn = `${sg.s + 1} / ${sg.e + 2}`;
           bar.style.gridRow = `${sg.lane + 2}`;
           const endLabel = kind === "finish" ? "✅완료" : "🎯마감";
           bar.title = `${r.dept} · ${displayName(r)}${r.dupNo ? "\n" + dupHint(r) : ""}\n편집 기간: ${fmtMD(start)} ~ ${fmtMD(end)} (${kind === "finish" ? "영상팀 예상 완료일" : "희망 마감일 · 예상 완료일 미정"})\n클릭하면 의뢰 상세 내용을 엽니다`;
-          bar.innerHTML = `${sg.contL ? "◂ " : ""}${esc(dc.badge)} ${esc(displayName(r))}${sg.contR ? "" : `<span class="end-mark">${endLabel}</span>`}`;
+          bar.innerHTML = `${sg.contL ? "◂ " : ""}${isUrgent(r) ? "🚨 " : ""}${esc(dc.badge)} ${esc(displayName(r))}${sg.contR ? "" : `<span class="end-mark">${endLabel}</span>`}`;
           bar.onclick = () => openDetailModal(r.idx);
           row.appendChild(bar);
         });
@@ -2252,7 +2287,9 @@
           if (kind === "finish") { kindHtml = '<span class="ev-kind">✅완료</span>'; tip = "영상팀 예상 완료일 · " + tip; }
           else if (kind === "deadline") { kindHtml = '<span class="ev-kind">🎯마감</span>'; tip = "희망 마감일 (예상 완료일 미정) · " + tip; }
 
-          evsHtml += `<div class="event-chip ${cls}" onclick="openDetailModal(${ev.idx})" title="${esc((ev.dupNo ? dupHint(ev) + " · " : "") + tip)}">${kindHtml}${esc(badgeText)} ${esc(displayName(ev))}</div>`;
+          if (isUrgent(ev)) kindHtml = '<span class="ev-kind">🚨</span>' + kindHtml;
+          if (/재확인/.test(ev.status)) kindHtml = '<span class="ev-kind">✏️</span>' + kindHtml;
+          evsHtml += `<div class="event-chip ${cls}${isUrgent(ev) ? " is-urgent" : ""}" onclick="openDetailModal(${ev.idx})" title="${esc((ev.dupNo ? dupHint(ev) + " · " : "") + tip)}">${kindHtml}${esc(badgeText)} ${esc(displayName(ev))}</div>`;
         });
 
         cell.innerHTML = `
@@ -3006,7 +3043,7 @@
       const y = (activeMonthMode === "current") ? curYear : nextYear;
       const m = (activeMonthMode === "current") ? curMonth : nextMonth;
       const mStart = new Date(y, m - 1, 1), mEnd = new Date(y, m, 0);
-      document.getElementById("vacationTitle").innerText = `🌴 ${m}월 휴가 및 자리비움`;
+      document.getElementById("vacationTitle").innerText = `🌴 ${m}월 휴가자`;
 
       const DOW = ["일", "월", "화", "수", "목", "금", "토"];
       const fmt = d => `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`;

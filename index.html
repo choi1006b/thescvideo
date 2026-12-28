@@ -164,6 +164,20 @@
     .viz-none { color: #57606B; font-size: 13px; padding: 20px 0; }
     @media (max-width: 760px) { .viz-pair { grid-template-columns: minmax(0, 1fr); } .viz { padding: 12px; } .viz-cols { height: 160px; } }
     body:not(.team) .team-only { display: none !important; }
+    .ot-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .ot-card { text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--sc-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px; }
+    .ot-card[aria-pressed="true"] { border-color: var(--sc-blue); box-shadow: inset 0 0 0 1px var(--sc-blue); }
+    .ot-card b { display: block; font-size: 20px; margin: 2px 0; }
+    .ot-card small, .ot-note { font-size: 12.5px; color: var(--text-secondary); }
+    .ot-wrap { overflow-x: auto; background: var(--sc-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); margin-bottom: 18px; }
+    .ot-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .ot-table th, .ot-table td { padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+    .ot-table th { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
+    .ot-table tr:last-child td { border-bottom: 0; }
+    .ot-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+    .ot-table td.w { white-space: normal; min-width: 150px; }
+    @media (max-width: 600px) { .ot-table th, .ot-table td { padding: 9px 8px; } .ot-table { font-size: 13px; } .ot-table td.w { min-width: 0; } }
+    .ot-h { font-size: 15px; font-weight: 700; margin: 0 0 8px; }
     .view-content { display: none; }
     .view-content.active { display: block;  }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -731,6 +745,7 @@
     <button class="tab-item" onclick="switchTab('crawledtrend')">실시간 트렌드 <span class="pill-count" id="trendBadge">0</span></button>
     <button class="tab-item" onclick="switchTab('aiplanner')">AI 기획 구성안 제작</button>
     <button class="tab-item" onclick="openStatsTab()" data-tab="stats">월간·연간 정리 </button>
+    <button class="tab-item team-only" onclick="openOvertimeTab()" data-tab="overtime">추가근로</button>
   </nav>
 
   <!-- ── TAB 1: 📅 스케쥴 캘린더 ── -->
@@ -913,6 +928,18 @@
     </div>
     <div id="statsBody"></div>
     <div style="font-size: 12px; color:var(--text-secondary); margin-top:10px;">기준: 접수일 · 반려/취소 제외 · 촬영은 출장 1회 = 1 · 숏폼/롱폼은 신청서 제작 개수 합계(빈칸은 1개)</div>
+  </section>
+
+  <!-- ── 추가근로 (영상팀 전용) ── -->
+  <section class="view-content" id="view-overtime">
+    <div class="cal-header-bar">
+      <div style="display:flex; gap:8px; align-items:center;">
+        <select id="otMonth" class="form-control" style="width:auto;" aria-label="월" onchange="renderOvertime()"></select>
+        <select id="otWho" class="form-control" style="width:auto;" aria-label="이름" onchange="renderOvertime()"></select>
+      </div>
+      <button class="btn-action sec" onclick="loadOvertime(true)">새로 고침</button>
+    </div>
+    <div id="otBody"></div>
   </section>
 
   <!-- ── TAB 7: ✨ AI 기획 구성안 제작 ── -->
@@ -3676,7 +3703,7 @@
 
     // ── 📊 월간·연간 정리 (영상팀 전용) ──
     //    PIN 확인과 집계는 서버(Apps Script)가 하고, 시트 '📊월별 정리' 탭·노션과 같은 기준을 씀
-    let teamPin = "", statData = null, statMode = "month", statMetric = 0;
+    let teamPin = "", otData = null, statData = null, statMode = "month", statMetric = 0;
     try { teamPin = sessionStorage.getItem("teamPin") || ""; } catch (e) {}
     function isTeam() { return document.body.classList.contains("team"); }
     function setTeam(pin) {
@@ -3689,6 +3716,11 @@
       document.body.classList.toggle("team", !!teamPin);
       document.getElementById("btnTeam").innerText = teamPin ? "영상팀 로그아웃" : "영상팀 로그인";
       if (!teamPin && calendarMode === "edit") switchCalendarMode("shoot");
+      if (!teamPin) {   // 로그아웃하면 추가근로 내용을 화면에서도 지움
+        otData = null;
+        document.getElementById("otBody").innerHTML = "";
+        if (document.getElementById("view-overtime").classList.contains("active")) switchTab("calendar");
+      }
     }
     async function postServer(payload) {
       const res = await fetch(WEB_APP_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
@@ -3825,6 +3857,67 @@
       document.getElementById("editTeamFinish").value = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}`;
     }
     function lockTeam() { setTeam(""); }
+
+    // ── 추가근로 (영상팀 전용 · 서버가 PIN 확인 뒤에만 보냄) ──
+    function openOvertimeTab() {
+      ensureTeam(() => { switchTab("overtime"); if (otData) renderOvertime(); else loadOvertime(); });
+    }
+    async function loadOvertime(fresh) {
+      const body = document.getElementById("otBody"), pin = teamPin;
+      body.innerHTML = '<div style="padding:30px; color:var(--text-secondary);">추가근로를 불러오는 중입니다...</div>';
+      let json;
+      try { json = await postServer({ action: "getOvertime", pin, fresh: fresh ? 1 : "" }); }
+      catch (e) { json = { error: "서버에 연결하지 못했습니다. 잠시 후 [새로 고침]을 눌러 주세요." }; }
+      if (teamPin !== pin) return;   // 기다리는 사이 로그아웃함
+      if (json.result !== "success") {
+        otData = null;
+        const msg = /알 수 없는 요청/.test(json.error || "") ? "서버(Apps Script)를 새 버전으로 배포해야 볼 수 있습니다." : json.error || "추가근로를 불러오지 못했습니다.";
+        body.innerHTML = `<div style="padding:30px; color:#B3261E;">${esc(msg)}</div>`;
+        return;
+      }
+      otData = json;
+      const m = document.getElementById("otMonth"), w = document.getElementById("otWho"), had = m.value, who = w.value;
+      const used = json.months.filter(k => json.people.some(p => p.months[k] && p.months[k].items.length));
+      m.innerHTML = json.months.slice().reverse().map(k => `<option value="${k}">${k.slice(0, 4)}년 ${+k.slice(5)}월${used.includes(k) ? "" : " (기록 없음)"}</option>`).join("");
+      m.value = json.months.includes(had) ? had : used[used.length - 1] || json.months[json.months.length - 1];
+      w.innerHTML = '<option value="">영상팀 전체</option>' + json.people.map(p => `<option>${esc(p.name)}</option>`).join("");
+      w.value = json.people.some(p => p.name === who) ? who : "";
+      renderOvertime();
+    }
+    function otTime(min) {
+      const a = Math.abs(min), h = Math.floor(a / 60), r = a % 60;
+      return (min < 0 ? "-" : "") + (h ? h + "시간" + (r ? " " + r + "분" : "") : r + "분");
+    }
+    function pickOvertime(i) {
+      const w = document.getElementById("otWho"), name = otData.people[i].name;
+      w.value = w.value === name ? "" : name;
+      renderOvertime();
+    }
+    function renderOvertime() {
+      if (!otData || !isTeam()) return;
+      const key = document.getElementById("otMonth").value, who = document.getElementById("otWho").value, year = key.slice(0, 4);
+      const people = otData.people.filter(p => !who || p.name === who);
+      const cards = otData.people.map((p, i) => {
+        const b = p.months[key];
+        return `<button type="button" class="ot-card" aria-pressed="${p.name === who}" onclick="pickOvertime(${i})">${esc(p.name)}<b>${b ? otTime(b.total) : "-"}</b><small>${b ? `${b.items.length}건${b.carry ? ` · 이월 ${otTime(b.carry)} 포함` : ""}` : "기록 없음"}</small></button>`;
+      }).join("");
+      const list = people.flatMap(p => (p.months[key] ? p.months[key].items : []).map(x => ({ who: p.name, d: x[0], what: x[1], min: x[2] }))).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+      const day = d => { const t = d.match(/^(\d{4})-(\d\d)-(\d\d)$/); return t ? `${+t[2]}/${+t[3]}(${"일월화수목금토"[new Date(+t[1], t[2] - 1, +t[3]).getDay()]})` : d; };
+      const rows = list.map(x => `<tr><td>${esc(day(x.d))}</td><td>${esc(x.who)}</td><td class="w">${esc(x.what)}</td><td class="n">${otTime(x.min)}</td></tr>`).join("");
+      const months = otData.months.filter(k => k.startsWith(year));
+      const sum = (p, k) => p.months[k] ? p.months[k].items.reduce((s, x) => s + x[2], 0) : null;
+      const yearRows = people.map(p => {
+        const v = months.map(k => sum(p, k));
+        return `<tr><td>${esc(p.name)}</td>${v.map(n => `<td class="n">${n === null ? "-" : (n / 60).toFixed(1)}</td>`).join("")}<td class="n"><b>${(v.reduce((s, n) => s + (n || 0), 0) / 60).toFixed(1)}</b></td></tr>`;
+      }).join("");
+      document.getElementById("otBody").innerHTML = `
+        <div class="ot-cards">${cards}</div>
+        <h3 class="ot-h">${+key.slice(5)}월 내역 ${list.length}건</h3>
+        <div class="ot-wrap">${rows ? `<table class="ot-table"><thead><tr><th>날짜</th><th>이름</th><th>추가근로 내용</th><th class="n">시간</th></tr></thead><tbody>${rows}</tbody></table>` : '<div style="padding:24px; color:var(--text-secondary);">이 달에 적힌 추가근로가 없습니다.</div>'}</div>
+        <h3 class="ot-h">${year}년 월별 (시간)</h3>
+        <div class="ot-wrap"><table class="ot-table"><thead><tr><th>이름</th>${months.map(k => `<th class="n">${+k.slice(5)}월</th>`).join("")}<th class="n">합계</th></tr></thead><tbody>${yearRows}</tbody></table></div>
+        <div class="ot-note">회사 추가근로 시트의 월 구분을 그대로 따릅니다. 월별 표는 이월분을 뺀 시간입니다. 수정은 원본 시트에서 해 주세요. ${esc(otData.at)} 기준</div>`;
+    }
 
     function openStatsTab() {
       switchTab("stats");

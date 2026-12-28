@@ -144,6 +144,25 @@
     .stats-table tr.sum td { font-weight: 800; color: var(--text-primary); background: rgba(0, 163, 224, 0.12); }
     .stats-table td.zero { color: var(--text-muted); }
     .stats-scroll { overflow-x: auto; }
+    .viz-metrics { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+    .viz-metrics button { font: inherit; font-size: 13px; padding: 5px 11px; border: 1px solid transparent; border-radius: 4px; background: none; color: #4B535D; cursor: pointer; }
+    .viz-metrics button.on { background: #fff; border-color: #004185; color: #004185; font-weight: 700; }
+    .viz-pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin-top: 8px; }
+    .viz { background: #fff; border: 1px solid #DDE0E4; border-radius: 6px; padding: 14px 16px; min-width: 0; }
+    .viz h3 { font-size: 14px; font-weight: 700; color: #1C2126; margin: 0 0 12px; }
+    .viz-cols { display: flex; align-items: stretch; height: 190px; }
+    .viz-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; font: inherit; background: none; border: 0; padding: 0; color: #4B535D; }
+    button.viz-col { cursor: pointer; } .viz-col:hover .viz-track { background: #F3F4F6; }
+    .viz-track { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid #C6CBD1; }
+    .viz-track b { font-size: 12.5px; color: #1C2126; font-variant-numeric: tabular-nums; margin-bottom: 3px; }
+    .viz-track i { display: block; width: 62%; max-width: 24px; border-radius: 4px 4px 0 0; background: #004185; }
+    .viz-col.dim i { background: #9DB8D6; } .viz-col.on .viz-x { color: #1C2126; font-weight: 700; }
+    .viz-x { font-size: 12px; padding-top: 6px; white-space: nowrap; text-align: center; }
+    .viz-row { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; color: #1C2126; }
+    .viz-row > span { overflow-wrap: anywhere; } .viz-row div { display: flex; align-items: center; gap: 7px; }
+    .viz-row i { display: block; height: 16px; border-radius: 0 4px 4px 0; background: #004185; flex: none; } .viz-row b { font-variant-numeric: tabular-nums; }
+    .viz-none { color: #69727D; font-size: 13px; padding: 20px 0; }
+    @media (max-width: 760px) { .viz-pair { grid-template-columns: minmax(0, 1fr); } .viz { padding: 12px; } .viz-cols { height: 160px; } }
     body:not(.team) .team-only { display: none !important; }
     .view-content { display: none; }
     .view-content.active { display: block; animation: fadeIn 0.2s ease-out; }
@@ -3250,7 +3269,7 @@
 
     // ── 📊 월간·연간 정리 (영상팀 전용) ──
     //    PIN 확인과 집계는 서버(Apps Script)가 하고, 시트 '📊월별 정리' 탭·노션과 같은 기준을 씀
-    let teamPin = "", statData = null, statMode = "month";
+    let teamPin = "", statData = null, statMode = "month", statMetric = 0;
     try { teamPin = sessionStorage.getItem("teamPin") || ""; } catch (e) {}
     function isTeam() { return document.body.classList.contains("team"); }
     function setTeam(pin) {
@@ -3433,6 +3452,31 @@
         <thead><tr><th>${head}</th>${statData.keys.map(k => `<th>${esc(k)}</th>`).join("")}</tr></thead>
         <tbody>${line(sumLabel, sum, "sum")}${rows.map(r => line(r[0], r[1], "")).join("")}</tbody></table></div>`;
     }
+    // 📈 월별·부서별 막대 그래프. 표와 같은 값을 그대로 그림
+    function setStatMetric(i) { statMetric = i; renderStats(); }
+    function pickStatPeriod(p) { document.getElementById("statPeriod").value = p; renderStats(); }
+    function statCharts(cur, rows, label) {
+      const k = statMetric, key = statData.keys[k], months = statData.months, all = Object.keys(months).sort(), list = [];
+      const next = m => { const y = +m.slice(0, 4), n = +m.slice(5); return n === 12 ? (y + 1) + "-01" : y + "-" + String(n + 1).padStart(2, "0"); };
+      if (statMode === "year") for (let i = 1; i <= 12; i++) list.push(cur + "-" + String(i).padStart(2, "0"));
+      else {
+        for (let m = all[0]; m <= all[all.length - 1] && list.length < 600; m = next(m)) list.push(m);   // 의뢰가 없던 달도 0으로 표시
+        const at = Math.max(list.indexOf(cur) + 1, Math.min(12, list.length));
+        list.splice(at); list.splice(0, Math.max(0, list.length - 12));
+      }
+      const vals = list.map(m => Object.values(months[m] || {}).reduce((a, v) => a + v[k], 0)), top = Math.max(1, ...vals);
+      const cols = list.map((m, i) => {
+        const on = statMode === "month" && m === cur, year = statMode === "month" && (i === 0 || m.endsWith("-01"));
+        const tag = statMode === "month" && months[m] ? "button" : "div";
+        return `<${tag} class="viz-col${on ? " on" : statMode === "month" ? " dim" : ""}" title="${label(m)} ${esc(key)} ${vals[i]}"${tag === "button" ? ` onclick="pickStatPeriod('${m}')"` : ""}>
+          <span class="viz-track"><b>${vals[i] || ""}</b><i style="height:${vals[i] / top * 86}%"></i></span><span class="viz-x">${year ? m.slice(2, 4) + "." : ""}${+m.slice(5)}월</span></${tag}>`;
+      }).join("");
+      const ds = rows.map(r => [r[0], r[1][k]]).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]), dtop = Math.max(1, ...ds.map(r => r[1]));
+      const bars = ds.map(r => `<div class="viz-row" title="${esc(r[0])} ${r[1]}"><span>${esc(r[0])}</span><div><i style="width:calc((100% - 44px) * ${r[1] / dtop})"></i><b>${r[1]}</b></div></div>`).join("");
+      return `<div class="viz-metrics">${statData.keys.map((n, i) => `<button class="${i === k ? "on" : ""}" aria-pressed="${i === k}" onclick="setStatMetric(${i})">${esc(n)}</button>`).join("")}</div>
+        <div class="viz-pair"><div class="viz"><h3>월별 ${esc(key)}${statMode === "year" ? ` (${label(cur)})` : ""}</h3><div class="viz-cols">${cols}</div></div>
+        <div class="viz"><h3>${label(cur)} 부서별 ${esc(key)}</h3>${bars || '<div class="viz-none">해당하는 의뢰가 없습니다.</div>'}</div></div>`;
+    }
     function renderStats() {
       if (!statData) return;
       const months = statData.months, yms = Object.keys(months).sort().reverse();
@@ -3448,7 +3492,7 @@
         depts[d] = depts[d] ? depts[d].map((n, i) => n + v[i]) : v.slice();
       }));
       const rows = Object.entries(depts).sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0]));
-      let html = statTable("부서", rows, `${label(cur)} 합계`);
+      let html = statCharts(cur, rows, label) + statTable("부서", rows, `${label(cur)} 합계`);
       if (statMode === "year") {
         const zero = statData.keys.map(() => 0);
         const byMonth = Array.from({ length: 12 }, (_, i) => {

@@ -2685,7 +2685,7 @@
     }
     function vacationBars(days) {
       const at = it => new Date(it.year, it.month - 1, it.day), gap = (a, b) => Math.round((b - a) / 86400000), all = [], out = {};
-      (gData.vacations || []).slice().sort((a, b) => a.start - b.start).forEach(v => {
+      shownEvents().slice().sort((a, b) => a.start - b.start).forEach(v => {
         const kind = v.kind || "휴가", p = !v.title && !v.time && all.find(o => !o.title && !o.time && o.name === v.name && o.kind === kind && gap(o.end, v.start) <= 1);
         if (p) { if (v.end > p.end) p.end = v.end; } else all.push({ ...v, kind });
       });
@@ -2709,7 +2709,7 @@
       }
       return out;
     }
-    function vacationsOn(d) { return (gData.vacations || []).filter(v => v.start <= d && v.end >= d); }
+    function vacationsOn(d) { return shownEvents().filter(v => v.start <= d && v.end >= d); }
 
     function renderCalendar() {
       const grid = document.getElementById("calDaysGrid");
@@ -2766,7 +2766,7 @@
       document.getElementById("dayPanel").innerHTML = `<h3>${p.month}월 ${p.day}일 ${DOW_KO[d.getDay()]}요일${selectedDay === ymd(new Date()) ? " · 오늘" : ""}${holidayOf(d) ? ` · ${esc(holidayOf(d))}` : ""}${isTeam() ? `<button class="link-btn" onclick="openAddForm('${selectedDay}')">추가</button>` : ""}</h3>`
         + (shoots.length ? "<h4>촬영</h4>" + shoots.map(r => row(r, timeOf(r) || "시간 미정")).join("") : "")
         + (ends.length ? "<h4>편집 마감</h4>" + ends.map(it => row(it.r, it.kind === "finish" ? "완료" : "마감")).join("") : "")
-        + (vac.length ? "<h4>휴가·기타 일정</h4>" + vac.map(v => { const tag = isTeam() ? "button" : "div"; return `<${tag} class="day-item" ${clickEvent(v)}><span class="di-time">${v.time ? v.time.slice(0, 5) : isLeave(v) ? "휴가" : "종일"}</span><span class="di-body"><strong>${esc(eventMain(v))}</strong><span>${esc([eventSub(v), v.time.length > 5 ? v.time : "", v.memo].filter(Boolean).join(" · "))}</span></span></${tag}>`; }).join("") : "")
+        + (vac.length ? `<h4>${isTeam() ? "휴가·기타 일정" : "휴가"}</h4>` + vac.map(v => { const tag = isTeam() ? "button" : "div"; return `<${tag} class="day-item" ${clickEvent(v)}><span class="di-time">${v.time ? v.time.slice(0, 5) : isLeave(v) ? "휴가" : "종일"}</span><span class="di-body"><strong>${esc(eventMain(v))}</strong><span>${esc([eventSub(v), v.time.length > 5 ? v.time : "", v.memo].filter(Boolean).join(" · "))}</span></span></${tag}>`; }).join("") : "")
         + (shoots.length || ends.length || (isTeam() && vac.length) ? "" : `<p class="side-empty">잡힌 ${isTeam() ? "일정" : "촬영"}이 없습니다.</p>`);
     }
 
@@ -3568,7 +3568,9 @@
       }
       return out.join("~");
     }
-    const isLeave = v => !v.title && (!v.kind || /연차|반차|휴가|병가/.test(v.kind));
+    const isLeave = v => v.kind ? /연차|반차|휴가|병가/.test(v.kind) : !v.title;
+    // 휴가는 누구나, 미팅·출장 같은 기타 일정은 영상팀 로그인했을 때만 보임
+    const shownEvents = () => (gData.vacations || []).filter(v => isTeam() || isLeave(v));
     const eventMain = v => v.title || v.name;
     const eventSub = v => v.title ? [v.kind, v.name].filter(Boolean).join(" · ") : v.kind || "휴가";
     const clickEvent = v => isTeam() ? `onclick="event.stopPropagation(); openEventForm(${v.row})"` : "";
@@ -3590,7 +3592,7 @@
             <div><label for="eTime">시작 시간</label><input type="time" id="eTime" class="form-control" value="${t[0] || ""}"></div>
             <div><label for="eTimeEnd">끝나는 시간</label><input type="time" id="eTimeEnd" class="form-control" value="${t[1] || ""}"></div>
             <div class="full"><label for="eMemo">비고</label><textarea id="eMemo" class="form-control" rows="2">${esc(v ? v.memo : "")}</textarea></div>
-          </div><p class="form-hint">시트와 노션에도 저장됩니다. 사이트를 여는 모든 사람에게 보입니다.${v ? ` <button type="button" class="link-btn" onclick="deleteEvent(${v.row})">이 일정 삭제</button>` : ""}</p>`, v ? "저장" : "추가", async () => {
+          </div><p class="form-hint">시트와 노션에도 저장됩니다. 사이트에서 휴가는 모두에게, 나머지는 영상팀에게만 보입니다.${v ? ` <button type="button" class="link-btn" onclick="deleteEvent(${v.row})">이 일정 삭제</button>` : ""}</p>`, v ? "저장" : "추가", async () => {
           if (!fv("eKind")) throw Error("구분을 입력해 주세요.");
           if (!fv("eName") && !fv("eTitle")) throw Error("이름이나 내용을 입력해 주세요.");
           if (!fv("eStart")) throw Error("시작일을 입력해 주세요.");
@@ -3639,12 +3641,12 @@
 
       const { y, m } = viewMonth();
       const mStart = new Date(y, m - 1, 1), mEnd = new Date(y, m, 0);
-      document.getElementById("vacationTitle").innerText = `${m}월 휴가·기타 일정`;
+      document.getElementById("vacationTitle").innerText = `${m}월 ${isTeam() ? "휴가·기타 일정" : "휴가자"}`;
 
       const DOW = ["일", "월", "화", "수", "목", "금", "토"];
       const fmt = d => `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`;
-      const items = gData.vacations.filter(v => v.start <= mEnd && v.end >= mStart);
-      if (!items.length) { list.innerHTML = `<div class="vac-empty">이번 달에 등록된 휴가나 기타 일정이 없습니다.</div>`; return; }
+      const items = shownEvents().filter(v => v.start <= mEnd && v.end >= mStart);
+      if (!items.length) { list.innerHTML = `<div class="vac-empty">이번 달에 등록된 ${isTeam() ? "휴가나 기타 일정이" : "휴가가"} 없습니다.</div>`; return; }
 
       list.innerHTML = items.map(v => {
         const same = +v.start === +v.end, tag = isTeam() ? "button" : "div";
@@ -3681,7 +3683,7 @@
       teamPin = pin;
       try { pin ? sessionStorage.setItem("teamPin", pin) : sessionStorage.removeItem("teamPin"); } catch (e) {}
       applyTeam();
-      renderInbox(); renderTickets(); renderCalendar();
+      renderInbox(); renderTickets(); renderCalendar(); renderVacations();
     }
     function applyTeam() {
       document.body.classList.toggle("team", !!teamPin);

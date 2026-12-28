@@ -619,7 +619,7 @@
     .day-vac { color: #4B535D; white-space: normal; }
     .edit-bar { container-type: inline-size; } @container (max-width: 130px) { .bar-sub, .edit-bar .end-mark { display: none; } }
     @media (max-width: 768px) { .ev-sub:not(.ev-when), .day-vac { display: none; } .event-chip { padding: 2px 3px; } .ev-top { font-size: 12px; letter-spacing: -0.6px; -webkit-line-clamp: 3; } .ev-sub.ev-when { font-size: 12px; letter-spacing: -0.4px; line-height: 16px; height: 16px; white-space: normal; text-overflow: clip; } }
-    /* 휴가 막대 · 신호등 · 정리 */
+    /* 휴가 막대 · 신호등 */
     .weekdays-grid, .days-grid:not(.edit-mode) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .days-grid:not(.edit-mode) .day-card { overflow: visible; min-width: 0; }
     .vac-bar { position: relative; height: 21px; flex: none; margin: 2px -7px 2px -6px; } .vac-bar.on { background: #E4E7EB; opacity: 1 !important; } .vac-bar.first { margin-left: 0; border-radius: 4px 0 0 4px; } .vac-bar.last { margin-right: 0; border-radius: 0 4px 4px 0; } .vac-bar.first.last { border-radius: 4px; }
@@ -627,16 +627,10 @@
     .day-number-row .traffic-dot, .traffic-legend .traffic-dot { font-size: 12px; font-weight: 700; line-height: 18px; padding: 0 8px; border-radius: 9px; white-space: nowrap; } .day-number-row .traffic-dot::before, .traffic-legend .traffic-dot::before { display: none; }
     .traffic-dot.green { background: #1E7A4C !important; color: #fff !important; } .traffic-dot.yellow { background: #FFC533 !important; color: #3D2C00 !important; } .traffic-dot.red { background: #C62828 !important; color: #fff !important; }
     .traffic-legend { margin: 0 0 10px; gap: 6px 8px; flex-wrap: wrap; padding: 0; font-size: 13px; } .traffic-legend > span:first-child { font-weight: 600; margin-right: 4px; }
-    .stat-top { background: #fff; border: 1px solid var(--border-subtle); border-radius: 6px; padding: 12px 16px; margin-bottom: 18px; }
-    .stat-top-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .stat-top-bar h2 { font-size: 16px; margin: 0; } .stat-top-bar .form-control { width: auto; }
-    .stat-top.folded .stat-fold { display: none; } #statsBody { min-height: 226px; }
-    .stat-top .viz-metrics { margin-top: 8px; } .stat-top .viz { border: 0; padding: 4px 0 0; } .stat-top .viz h3 { font-size: 13px; } .stat-top .viz-cols { height: 128px; } .stat-top .viz-row { padding: 3px 0; } .stat-top .viz-row i { height: 13px; } .stat-top .viz-pair { gap: 28px; }
-    .stat-more summary { cursor: pointer; font-size: 13px; font-weight: 600; padding: 8px 0 2px; } .stat-more .stat-card { padding: 0; border: 0; }
     .bulk-list { max-height: 46vh; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: 4px; } .bulk-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; cursor: pointer; font-size: 13.5px; border-bottom: 1px solid #EEF0F2; } .bulk-row input { width: 18px; height: 18px; flex: none; margin: 1px 0 0; } .bulk-row span span { display: block; font-size: 12px; color: var(--text-muted); } .bulk-all { border: 0; font-weight: 600; }
     @media (max-width: 768px) {
       .day-number-row { flex-wrap: wrap; } .day-number-row .traffic-dot { flex: 1 0 100%; text-align: center; padding: 0; line-height: 16px; border-radius: 3px; }
       .vac-bar { height: 18px; margin: 2px -3px 2px -2px; } .vac-bar span { line-height: 18px; left: 2px; letter-spacing: -0.4px; } .vac-bar.one em { display: none; }
-      .stat-top { padding: 12px; } .stat-top .viz-pair > .viz:nth-child(2) { display: none; } .stat-top .viz-metrics { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .stat-top .viz-metrics button { flex: none; min-height: 36px; }
     }
     .vac-bar em { font-style: normal; }
     /* 편의성 */
@@ -683,7 +677,7 @@
       <div class="sync-meta" id="clock">동기화 대기 중...</div>
       <button class="btn-action sheet-lock team-only" onclick="openLockedSheet()">스프레드시트 원본</button>
       <button class="btn-action transfer" onclick="openTransferModal()">슬롯 양도 신청</button>
-      <button class="btn-action sec" onclick="loadAllSheets(); loadStats()">동기화</button>
+      <button class="btn-action sec" onclick="loadAllSheets()">동기화</button>
       <a href="https://docs.google.com/forms/d/e/1FAIpQLSf9mSJ7LtT_stOu75YNLZWoUO_hef5_7284AUJ7BVMO_PgYzA/viewform?usp=header" target="_blank" class="btn-action pri">의뢰서 작성</a>
       <button class="btn-action sec" id="btnTeam" onclick="toggleTeam()">영상팀 로그인</button>
     </div>
@@ -712,23 +706,11 @@
     <button class="tab-item" onclick="switchTab('portfolio')">영상팀 포트폴리오</button>
     <button class="tab-item" onclick="switchTab('crawledtrend')">실시간 트렌드 <span class="pill-count" id="trendBadge">0</span></button>
     <button class="tab-item" onclick="switchTab('aiplanner')">AI 기획 구성안 제작</button>
+    <button class="tab-item" onclick="openStatsTab()" data-tab="stats">월간·연간 정리 </button>
   </nav>
 
   <!-- ── TAB 1: 📅 스케쥴 캘린더 ── -->
   <section class="view-content active" id="view-calendar">
-    <div class="stat-top" id="statTop">
-      <div class="stat-top-bar">
-        <h2>월간·연간 정리</h2>
-        <div class="month-pill-selector stat-fold">
-          <button class="month-pill-btn active" id="btnStatMonth" onclick="setStatMode('month')">월간</button>
-          <button class="month-pill-btn" id="btnStatYear" onclick="setStatMode('year')">연간</button>
-        </div>
-        <select id="statPeriod" class="form-control stat-fold" onchange="renderStats()" aria-label="기간"></select>
-        <span class="cal-gap" style="flex:1;"></span>
-        <button class="link-btn" id="statFold" onclick="foldStats()">접기</button>
-      </div>
-      <div class="stat-fold"><div id="statsBody"></div></div>
-    </div>
     <div class="cal-layout">
       <div class="cal-main">
         <div class="cal-bar">
@@ -891,6 +873,20 @@
   </section>
 
   <!-- ── TAB 8: 📊 월간·연간 정리 (영상팀 전용) ── -->
+  <section class="view-content" id="view-stats">
+    <div class="cal-header-bar">
+      <div class="month-pill-selector">
+        <button class="month-pill-btn active" id="btnStatMonth" onclick="setStatMode('month')">월간</button>
+        <button class="month-pill-btn" id="btnStatYear" onclick="setStatMode('year')">연간</button>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <select id="statPeriod" class="form-control" style="width:auto;" onchange="renderStats()"></select>
+        <button class="btn-action sec" onclick="loadStats()">새로 고침</button>
+      </div>
+    </div>
+    <div id="statsBody"></div>
+    <div style="font-size: 12px; color:var(--text-secondary); margin-top:10px;">기준: 접수일 · 반려/취소 제외 · 촬영은 출장 1회 = 1 · 숏폼/롱폼은 신청서 제작 개수 합계(빈칸은 1개)</div>
+  </section>
 
   <!-- ── TAB 7: ✨ AI 기획 구성안 제작 ── -->
   <section class="view-content" id="view-aiplanner">
@@ -3576,21 +3572,18 @@
     }
     function lockTeam() { setTeam(""); }
 
-    // 접어 두면 이 브라우저에서는 계속 접힌 채로 열림
-    function foldStats(v) {
-      const box = document.getElementById("statTop"), on = v === undefined ? !box.classList.contains("folded") : v;
-      box.classList.toggle("folded", on);
-      document.getElementById("statFold").innerText = on ? "펼치기" : "접기";
-      try { localStorage.setItem("statFold", on ? "1" : ""); } catch (e) {}
+    function openStatsTab() {
+      switchTab("stats");
+      if (statData) renderStats(); else loadStats();
     }
     async function loadStats() {
       const body = document.getElementById("statsBody");
-      if (!statData) body.innerHTML = '<div style="padding:30px 0; color:var(--text-secondary);">집계를 불러오는 중입니다...</div>';
+      body.innerHTML = '<div style="padding:30px; color:var(--text-secondary);">집계를 불러오는 중입니다...</div>';
       let json;
       try {
         const res = await fetch(WEB_APP_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "getStats" }) });
         json = await res.json();
-      } catch (e) { json = { error: "서버에 연결하지 못했습니다. 잠시 후 [동기화]를 눌러 주세요." }; }
+      } catch (e) { json = { error: "서버에 연결하지 못했습니다. 잠시 후 [새로 고침]을 눌러 주세요." }; }
       if (json.result !== "success") {
         const old = json.code === "PIN" || /알 수 없는 요청/.test(json.error || "");
         body.innerHTML = `<div style="padding:30px; color:#B3261E;">${old ? "서버(Apps Script)를 새 버전으로 배포해야 볼 수 있습니다." : esc(json.error || "집계를 불러오지 못했습니다.")}</div>`;
@@ -3652,8 +3645,7 @@
         depts[d] = depts[d] ? depts[d].map((n, i) => n + v[i]) : v.slice();
       }));
       const rows = Object.entries(depts).sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0]));
-      const more = document.querySelector(".stat-more");
-      let html = statCharts(cur, rows, label) + `<details class="stat-more"${more && more.open ? " open" : ""}><summary>부서별 표로 보기</summary>` + statTable("부서", rows, `${label(cur)} 합계`);
+      let html = statCharts(cur, rows, label) + statTable("부서", rows, `${label(cur)} 합계`);
       if (statMode === "year") {
         const zero = statData.keys.map(() => 0);
         const byMonth = Array.from({ length: 12 }, (_, i) => {
@@ -3662,7 +3654,7 @@
         });
         html += statTable("월", byMonth, "연간 합계");
       }
-      body.innerHTML = html + '<p class="side-note">기준: 접수일 · 반려/취소 제외 · 촬영은 출장 1회 = 1 · 숏폼/롱폼은 신청서 제작 개수 합계(빈칸은 1개)</p></details>';
+      body.innerHTML = html;
     }
 
     // ── 메일의 '의뢰 보기'로 들어오면 그 의뢰를 바로 엶 ──
@@ -3678,8 +3670,6 @@
     { const base = window.onReqGviz; window.onReqGviz = res => { base(res); openLinked(); }; }
 
     // ── 실행 초기화 ──
-    try { if (localStorage.getItem("statFold")) foldStats(true); } catch (e) {}
-    loadStats();
     applyTeam();
     renderCalendar();
     renderPortfolioGrids();

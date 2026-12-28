@@ -168,6 +168,7 @@
     .ot-card { text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--sc-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px; }
     .ot-card[aria-pressed="true"] { border-color: var(--sc-blue); box-shadow: inset 0 0 0 1px var(--sc-blue); }
     .ot-card b { display: block; font-size: 20px; margin: 2px 0; }
+    .ot-card em { display: block; font-style: normal; font-size: 14px; font-weight: 600; margin-top: 6px; }
     .ot-card small, .ot-note { font-size: 12.5px; color: var(--text-secondary); }
     .ot-wrap { overflow-x: auto; background: var(--sc-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); margin-bottom: 18px; }
     .ot-table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -3897,9 +3898,10 @@
       if (!otData || !isTeam()) return;
       const key = document.getElementById("otMonth").value, who = document.getElementById("otWho").value, year = key.slice(0, 4);
       const people = otData.people.filter(p => !who || p.name === who);
+      const won = n => n.toLocaleString("ko-KR") + "원";
       const cards = otData.people.map((p, i) => {
         const b = p.months[key];
-        return `<button type="button" class="ot-card" aria-pressed="${p.name === who}" onclick="pickOvertime(${i})">${esc(p.name)}<b>${b ? otTime(b.total) : "-"}</b><small>${b ? `${b.items.length}건${b.carry ? ` · 이월 ${otTime(b.carry)} 포함` : ""}` : "기록 없음"}</small></button>`;
+        return `<button type="button" class="ot-card" aria-pressed="${p.name === who}" onclick="pickOvertime(${i})">${esc(p.name)}<b>${b ? otTime(b.total) : "-"}</b><small>${b ? `${b.items.length}건${b.carry ? ` · 이월 ${otTime(b.carry)} 포함` : ""}` : "기록 없음"}</small>${b && b.pay !== null ? `<em>${won(b.pay)}</em>` : ""}</button>`;
       }).join("");
       const list = people.flatMap(p => (p.months[key] ? p.months[key].items : []).map(x => ({ who: p.name, d: x[0], what: x[1], min: x[2] }))).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
       const day = d => { const t = d.match(/^(\d{4})-(\d\d)-(\d\d)$/); return t ? `${+t[2]}/${+t[3]}(${"일월화수목금토"[new Date(+t[1], t[2] - 1, +t[3]).getDay()]})` : d; };
@@ -3910,13 +3912,20 @@
         const v = months.map(k => sum(p, k));
         return `<tr><td>${esc(p.name)}</td>${v.map(n => `<td class="n">${n === null ? "-" : (n / 60).toFixed(1)}</td>`).join("")}<td class="n"><b>${(v.reduce((s, n) => s + (n || 0), 0) / 60).toFixed(1)}</b></td></tr>`;
       }).join("");
+      const payRows = people.map(p => {
+        const v = months.map(k => p.months[k] ? p.months[k].pay : null);
+        return `<tr><td>${esc(p.name)}</td>${v.map(n => `<td class="n">${n === null ? "-" : n.toLocaleString("ko-KR")}</td>`).join("")}<td class="n"><b>${v.reduce((s, n) => s + (n || 0), 0).toLocaleString("ko-KR")}</b></td></tr>`;
+      }).join("");
+      const yearHead = `<thead><tr><th>이름</th>${months.map(k => `<th class="n">${+k.slice(5)}월</th>`).join("")}<th class="n">합계</th></tr></thead>`;
       document.getElementById("otBody").innerHTML = `
         <div class="ot-cards">${cards}</div>
         <h3 class="ot-h">${+key.slice(5)}월 내역 ${list.length}건</h3>
         <div class="ot-wrap">${rows ? `<table class="ot-table"><thead><tr><th>날짜</th><th>이름</th><th>추가근로 내용</th><th class="n">시간</th></tr></thead><tbody>${rows}</tbody></table>` : '<div style="padding:24px; color:var(--text-secondary);">이 달에 적힌 추가근로가 없습니다.</div>'}</div>
         <h3 class="ot-h">${year}년 월별 (시간)</h3>
-        <div class="ot-wrap"><table class="ot-table"><thead><tr><th>이름</th>${months.map(k => `<th class="n">${+k.slice(5)}월</th>`).join("")}<th class="n">합계</th></tr></thead><tbody>${yearRows}</tbody></table></div>
-        <div class="ot-note">회사 추가근로 시트의 월 구분을 그대로 따릅니다. 월별 표는 이월분을 뺀 시간입니다. 수정은 원본 시트에서 해 주세요. ${esc(otData.at)} 기준</div>`;
+        <div class="ot-wrap"><table class="ot-table">${yearHead}<tbody>${yearRows}</tbody></table></div>
+        <h3 class="ot-h">${year}년 월별 (금액, 원)</h3>
+        <div class="ot-wrap"><table class="ot-table">${yearHead}<tbody>${payRows}</tbody></table></div>
+        <div class="ot-note">회사 추가근로 시트의 월 구분을 그대로 따릅니다. 월별 시간은 이월분을 뺀 것이고, 금액은 시트에 적힌 그대로입니다. 수정은 원본 시트에서 해 주세요. ${esc(otData.at)} 기준</div>`;
     }
 
     function openStatsTab() {

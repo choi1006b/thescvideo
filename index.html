@@ -637,6 +637,7 @@
     .day-card.holiday:not(.today) .day-number, .g-day.holiday { color: var(--accent-red) !important; }
     .day-number-row { gap: 5px; } .day-number { flex: none; } .hol-name { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--accent-red); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (max-width: 768px) { .day-number-row { gap: 0; } .hol-name { flex: 1 0 100%; white-space: normal; word-break: break-all; line-height: 15px; letter-spacing: -0.5px; } }
+    #reqWork { align-items: center; flex: 1 0 100%; } #reqWork > b { font-size: 13px; margin-right: 6px; }
     /* 편의성 */
     .cal-nav button.cal-range { font-size: 13px; margin-left: 4px; width: auto; white-space: nowrap; } .toast { bottom: 88px; } .todo-list { max-height: 260px; overflow-y: auto; }
     .todo-group { border-top: 1px solid #E3E6EA; } .todo-group:first-of-type { border-top: 0; } .todo-group summary { cursor: pointer; padding: 8px 0; font-size: 13.5px; font-weight: 600; } .todo-group summary b { color: var(--accent-red); margin-left: 6px; } .todo-group .day-item { padding: 5px 0 5px 14px; } .todo-group .day-item span { display: block; font-size: 12px; color: var(--text-muted); }
@@ -821,6 +822,7 @@
       <input type="search" id="reqSearch" class="form-control req-search" placeholder="검색 (프로젝트·신청자·담당자·장소·기획 내용…)" oninput="setReqFilter('q', this.value)">
       <div class="req-quick" id="reqScope"></div>
       <div class="req-quick" id="reqQuick"></div>
+      <div class="req-quick team-only" id="reqWork" role="group" aria-label="진행 상황"></div>
       <div class="req-selects">
         <select id="reqDept" class="form-control" onchange="setReqFilter('dept', this.value)"></select>
         <select id="reqType" class="form-control" onchange="setReqFilter('type', this.value)"></select>
@@ -1975,7 +1977,7 @@
     // ── 🔍 전체 신청내역 검색 · 분류 ──
     const REQ_FILTER_DEFAULT = { q: "", scope: "", quick: "all", dept: "", type: "", manager: "", sort: "date" };
     let reqFilter = Object.assign({}, REQ_FILTER_DEFAULT);
-    try { Object.assign(reqFilter, JSON.parse(localStorage.getItem("reqFilter") || "{}"), { q: "" }); } catch (e) {}
+    try { Object.assign(reqFilter, JSON.parse(localStorage.getItem("reqFilter") || "{}"), { q: "" }); if (["working", "feedback"].includes(reqFilter.quick)) reqFilter.quick = "all"; } catch (e) {}
 
     function setReqFilter(key, val) {
       reqFilter[key] = val;
@@ -2003,9 +2005,7 @@
       ["unassigned","담당자 미배정",  r => managersOf(r).length === 0],
       ["pending",   "승인 대기",      r => isPendingStatus(r.status)],
       ["urgent",    "급건",        r => isUrgent(r)],
-      ["nodate",    "일정 없음",      r => !scheduleDateOf(r)],
-      ["working",   "진행 중",        r => r.work === "진행 중", true],
-      ["feedback",  "피드백",         r => r.work === "피드백", true]
+      ["nodate",    "일정 없음",      r => !scheduleDateOf(r)]
     ];
     // 진행 범위 분류 (의뢰서 '진행 범위' 값 기준, 비어 있으면 '범위 미기재')
     function scopeKind(r) {
@@ -2028,16 +2028,21 @@
       list.forEach(r => [].concat(keyFn(r)).forEach(k => { if (k) m.set(k, (m.get(k) || 0) + 1); }));
       return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     }
+    // 진행 상황은 촬영이 지난 의뢰에서 주로 쓰므로 지난 일정까지 모두 찾음. 로그인하지 않으면 적용하지 않음
+    const workFilter = () => isTeam() ? reqFilter.work || "" : "";
+    const workOf = r => r.work || "미지정";
+    function workPool() { return gData.requests.filter(r => !/반려|취소/.test(r.status) && !isPendingStatus(r.status) && (showPastRequests || !r.hidden)); }
     function applyReqFilters(list) {
       const q = String(reqFilter.q || "").trim().toLowerCase();
       const quick = (QUICK_VIEWS.find(v => v[0] === reqFilter.quick) || QUICK_VIEWS[0])[2];
       return list.filter(r =>
         quick(r) &&
+        (!workFilter() || workOf(r) === workFilter()) &&
         (!reqFilter.scope || scopeKind(r) === reqFilter.scope) &&
         (!reqFilter.dept || r.dept === reqFilter.dept) &&
         (!reqFilter.type || r.videoType === reqFilter.type) &&
         (!reqFilter.manager || (reqFilter.manager === "미배정" ? managersOf(r).length === 0 : managersOf(r).includes(reqFilter.manager))) &&
-        (!q || q.split(/\s+/).every(w => searchText(r).includes(w)))
+        (!q || q.split(/\s+/).every(w => (searchText(r) + (isTeam() ? " " + r.work : "")).includes(w)))
       );
     }
     function sortReqs(list) {
@@ -2057,8 +2062,11 @@
         .filter(([k, , n]) => k !== "none" || n || reqFilter.scope === k)
         .map(([k, label, n]) => `<button class="${reqFilter.scope === k ? "active" : ""}" onclick="setReqFilter('scope','${k}')">${label}<span class="cnt">${n}</span></button>`).join("");
       const quickEl = document.getElementById("reqQuick");
-      if (quickEl) quickEl.innerHTML = QUICK_VIEWS.filter(v => !v[3] || isTeam()).map(([k, label, fn]) =>
+      if (quickEl) quickEl.innerHTML = QUICK_VIEWS.map(([k, label, fn]) =>
         `<button class="${reqFilter.quick === k ? "active" : ""}" onclick="setReqFilter('quick','${k}')">${label}<span class="cnt">${base.filter(fn).length}</span></button>`).join("");
+      const pool = workPool(), cur = workFilter();
+      document.getElementById("reqWork").innerHTML = "<b>진행 상황</b>" + [["", "전체"]].concat([...WORK_STATES, "미지정"].map(w => [w, w])).map(([k, label]) =>
+        `<button class="${cur === k ? "active" : ""}" aria-pressed="${cur === k}" onclick="setReqFilter('work','${k}')">${label}${k ? `<span class="cnt">${pool.filter(r => workOf(r) === k).length}</span>` : ""}</button>`).join("");
       fillSelect("reqDept", "부서", countBy(base, r => r.dept), reqFilter.dept);
       fillSelect("reqType", "유형", countBy(base, r => r.videoType), reqFilter.type);
       const mgr = countBy(base, r => managersOf(r));
@@ -2078,7 +2086,7 @@
       const hiddenCount = pastCount + manualCount;
       const activeCount = gData.requests.length - hiddenCount;
       const info = document.getElementById("reqToolbarInfo");
-      if (info) info.innerHTML = `진행 중 <strong>${activeCount}건</strong> · 숨긴 항목 <strong>${hiddenCount}건</strong> (지난 촬영 ${pastCount} · 직접 숨김 ${manualCount})${showPastRequests ? " 표시 중" : ""} · 누르면 상세 내용이 열립니다`;
+      if (info) info.innerHTML = `남은 일정 <strong>${activeCount}건</strong> · 숨긴 항목 <strong>${hiddenCount}건</strong> (지난 촬영 ${pastCount} · 직접 숨김 ${manualCount})${showPastRequests ? " 표시 중" : ""} · 누르면 상세 내용이 열립니다`;
       const tgl = document.getElementById("btnPastToggle");
       if (tgl) {
         tgl.classList.toggle("on", showPastRequests);
@@ -2092,11 +2100,11 @@
 
       // 검색어가 있으면 숨긴 항목(지난 일정 포함)까지 모두 찾음
       const searching = String(reqFilter.q || "").trim() !== "";
-      const base = gData.requests.filter(r => showPastRequests || searching || !isHiddenFromList(r));
+      const base = workFilter() && !searching ? workPool() : gData.requests.filter(r => showPastRequests || searching || !isHiddenFromList(r));
       renderReqFilterBar(base);
       const visible = sortReqs(applyReqFilters(base));
-      const filtered = searching || reqFilter.quick !== "all" || reqFilter.scope || reqFilter.dept || reqFilter.type || reqFilter.manager;
-      if (info && filtered) info.innerHTML += ` · <strong style="color:#00539F;">조건에 맞는 ${visible.length}건</strong>${searching ? " (숨긴 항목 포함 검색)" : ""}`;
+      const filtered = searching || workFilter() || reqFilter.quick !== "all" || reqFilter.scope || reqFilter.dept || reqFilter.type || reqFilter.manager;
+      if (info && filtered) info.innerHTML += ` · <strong style="color:#00539F;">조건에 맞는 ${visible.length}건</strong>${searching ? " (숨긴 항목 포함 검색)" : workFilter() ? " (지난 일정 포함)" : ""}`;
       if (visible.length === 0) {
         grid.innerHTML = filtered
           ? '<div class="req-filter-empty">조건에 맞는 신청 건이 없습니다. <button class="btn-action sec" style="margin-left:6px;" onclick="resetReqFilter()">필터 초기화</button></div>'
@@ -3486,7 +3494,6 @@
     function applyTeam() {
       document.body.classList.toggle("team", !!teamPin);
       document.getElementById("btnTeam").innerText = teamPin ? "영상팀 로그아웃" : "영상팀 로그인";
-      if (!teamPin && ["working", "feedback"].includes(reqFilter.quick)) reqFilter.quick = "all";
       if (!teamPin && calendarMode === "edit") switchCalendarMode("shoot");
     }
     async function postServer(payload) {

@@ -1961,7 +1961,7 @@
     // 목록에서 숨길 대상: 지난 촬영 일정 + 영상팀이 직접 숨긴 건 (캘린더에는 영향 없음)
     function isHiddenFromList(r) { return !!r && (r.hidden || isPastRequest(r)); }
 
-    // 🚫 의뢰 취소 가능 여부: 촬영일(없으면 희망 마감일) 기준 이틀 전까지만 가능 — 하루 전·당일·지난 일정은 불가
+    // 🚫 의뢰 취소 가능 여부: 촬영일(없으면 희망 마감일) 기준 이틀 전까지. 영상팀은 로그인하면 언제든 가능
     function getCancelInfo(r) {
       const shoot = parseDateParts(r.shootDate);
       const basisParts = shoot || parseDateParts(r.deadLine);
@@ -1969,9 +1969,9 @@
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const diff = Math.round((dateFromParts(basisParts) - today) / 86400000);
       const basis = `${shoot ? "촬영일" : "희망 마감일"} ${basisParts.month}/${basisParts.day}`;
-      if (diff < 0) return { ok: false, label: "지난 일정", basis };
-      if (diff === 0) return { ok: false, label: "당일", basis };
-      if (diff === 1) return { ok: false, label: "하루 전", basis };
+      if (diff < 0) return { ok: isTeam(), label: "지난 일정", basis };
+      if (diff === 0) return { ok: isTeam(), label: "당일", basis };
+      if (diff === 1) return { ok: isTeam(), label: "하루 전", basis };
       return { ok: true, label: "", basis };
     }
 
@@ -1990,7 +1990,7 @@
       const ci = getCancelInfo(r);
       if (!ci.ok) { toast(`${ci.basis} 기준 ${ci.label}이라 취소할 수 없습니다. 이틀 전까지만 가능합니다.`, true); return; }
       ensureTeam(() => openForm(`${displayName(r)} 취소`,
-        `<p class="form-text">취소하면 되돌릴 수 없고, 사용한 슬롯은 반환됩니다. 영상팀에 알림 메일이 갑니다.</p>
+        `<p class="form-text">취소하면 되돌릴 수 없고, 사용한 슬롯은 반환됩니다. 영상팀에 알림 메일이 갑니다.</p>${ci.label ? `<p class="form-text" style="color:#B3261E;">${esc(ci.basis)}, ${ci.label === "지난 일정" ? "이미 지난 일정입니다" : ci.label + "입니다"}. 취소하면 달력과 월간·연간 정리에서도 빠집니다.</p>` : ""}
          <label class="edit-label" for="fReason">취소 사유</label><textarea id="fReason" class="form-control" rows="3"></textarea>`, "의뢰 취소", async () => {
           const ok = await sendWebhook({ action: "cancelRequest", ...reqKey(r), reason: fv("fReason") || "사유 미기재" }, "의뢰를 취소했습니다.");
           if (ok) closeDetailModal();
@@ -3764,14 +3764,15 @@
       const res = await fetch(WEB_APP_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
       return res.json();
     }
-    function toggleTeam() { isTeam() ? lockTeam() : ensureTeam(first => { if (first) openPasswordForm(true); }); }
-    function openPasswordForm(first) {
-      openForm("비밀번호 변경", (first ? '<div style="font-size:14px; margin-bottom:4px;">아직 처음 받은 비밀번호를 쓰고 있습니다. 나만 아는 비밀번호로 바꿔 주세요.</div>' : "") + PW("fOld", "지금 비밀번호", "current-password") + PW("fNew", "새 비밀번호 (4자 이상)", "new-password") + PW("fNew2", "새 비밀번호 한 번 더", "new-password"), "변경", async () => {
+    function toggleTeam() { isTeam() ? lockTeam() : ensureTeam((first, pw) => { if (first) openPasswordForm(pw); }); }
+    // now: 방금 로그인한 비밀번호. 있으면 다시 묻지 않음
+    function openPasswordForm(now) {
+      openForm("비밀번호 변경", (now ? '<div style="font-size:14px; margin-bottom:4px;">아직 처음 받은 비밀번호를 쓰고 있습니다. 나만 아는 비밀번호로 바꿔 주세요.</div>' : PW("fOld", "지금 비밀번호", "new-password")) + PW("fNew", "새 비밀번호 (4자 이상)", "new-password") + PW("fNew2", "새 비밀번호 한 번 더", "new-password"), "변경", async () => {
         const v = id => document.getElementById(id).value;
         if (v("fNew").length < 4) throw Error("새 비밀번호는 4자 이상으로 정해 주세요.");
         if (v("fNew") !== v("fNew2")) throw Error("새 비밀번호 두 개가 서로 다릅니다.");
         let json, kept = false;
-        try { json = await postServer({ action: "changePassword", pin: teamPin, password: v("fOld"), next: v("fNew") }); } catch (e) { throw Error("서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."); }
+        try { json = await postServer({ action: "changePassword", pin: teamPin, password: now || v("fOld"), next: v("fNew") }); } catch (e) { throw Error("서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."); }
         if (json.result !== "success") throw Error(json.error || "바꾸지 못했습니다.");
         try { kept = !!localStorage.getItem("teamKeepTok"); } catch (e) {}
         setTeam(json.token, json.overtime);
@@ -3792,7 +3793,7 @@
         if (json.result !== "success" || !json.token) throw Error(json.code === "LOGIN" ? json.error : "서버(Apps Script)를 새 버전으로 배포해야 로그인할 수 있습니다.");
         setTeam(json.token, json.overtime);
         saveKept(keep ? json.token : "", json.overtime);
-        setTimeout(() => next(json.first), 0);
+        setTimeout(() => next(json.first, password), 0);
         return true;
       });
     }

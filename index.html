@@ -633,6 +633,10 @@
       .vac-bar { height: 18px; margin: 2px -3px 2px -2px; } .vac-bar span { line-height: 18px; left: 2px; letter-spacing: -0.4px; } .vac-bar.one em { display: none; }
     }
     .vac-bar em { font-style: normal; }
+    /* 공휴일 */
+    .day-card.holiday:not(.today) .day-number, .g-day.holiday { color: var(--accent-red) !important; }
+    .day-number-row { gap: 5px; } .day-number { flex: none; } .hol-name { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--accent-red); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 768px) { .day-number-row { gap: 0; } .hol-name { flex: 1 0 100%; white-space: normal; word-break: break-all; line-height: 15px; letter-spacing: -0.5px; } }
     /* 편의성 */
     .cal-nav button.cal-range { font-size: 13px; margin-left: 4px; width: auto; white-space: nowrap; } .toast { bottom: 88px; } .todo-list { max-height: 260px; overflow-y: auto; }
     .todo-group { border-top: 1px solid #E3E6EA; } .todo-group:first-of-type { border-top: 0; } .todo-group summary { cursor: pointer; padding: 8px 0; font-size: 13.5px; font-weight: 600; } .todo-group summary b { color: var(--accent-red); margin-left: 6px; } .todo-group .day-item { padding: 5px 0 5px 14px; } .todo-group .day-item span { display: block; font-size: 12px; color: var(--text-muted); }
@@ -2369,7 +2373,7 @@
       grid.className = "gantt"; grid.style.setProperty("--n", n);
       const dayCells = (inner) => Array.from({ length: n }, (_, i) => {
         const d = new Date(y, m - 1, i + 1), k = ymd(d);
-        return `<div class="g-day${d.getDay() % 6 ? "" : " off"}${k === todayKey ? " today" : ""}" data-date="${k}" style="grid-column:${i + 2};${inner ? "" : " grid-row:1 / -1;"}">${inner ? i + 1 : ""}</div>`;
+        return `<div title="${esc(holidayOf(d))}" class="g-day${d.getDay() % 6 && !holidayOf(d) ? "" : " off"}${holidayOf(d) ? " holiday" : ""}${k === todayKey ? " today" : ""}" data-date="${k}" style="grid-column:${i + 2};${inner ? "" : " grid-row:1 / -1;"}">${inner ? i + 1 : ""}</div>`;
       }).join("");
       grid.innerHTML = `<div class="g-row g-head"><div class="g-name"></div>${dayCells(true)}</div>` + (names.length ? "" : '<p class="side-empty" style="padding:24px;">이 달에 편집 일정이 없습니다.</p>');
       names.forEach(name => {
@@ -2463,7 +2467,7 @@
           cell.dataset.date = ymd(wDates[i]);
           cell.style.gridColumn = `${i + 1}`;
           cell.style.gridRow = `1 / span ${lanes + 2}`;
-          cell.innerHTML = `<div class="day-number-row"><span class="day-number">${calRoll && item.day === 1 ? item.month + "/1" : item.day}</span>${load ? `<span class="day-load">${load}건</span>` : ""}</div>`;
+          cell.innerHTML = `<div class="day-number-row"><span class="day-number">${calRoll && item.day === 1 ? item.month + "/1" : item.day}</span>${holTag(wDates[i])}${load ? `<span class="day-load">${load}건</span>` : ""}</div>`;
           cell.onclick = () => selectDay(cell.dataset.date);
           row.appendChild(cell);
         });
@@ -2487,9 +2491,22 @@
         return p && p.year === item.year && p.month === item.month && p.day === item.day;
       }).sort((a, b) => (timeOf(a) || "99").localeCompare(timeOf(b) || "99"));
     }
+    // 공휴일: 2027년까지는 정부 발표 기준, 2028년은 같은 규칙으로 계산한 값 (2029년부터는 여기에 추가)
+    // 임시공휴일은 시트 '🌴휴가' 탭에 이름 = 공휴일 이름, 구분 = 공휴일 로 적으면 표시됨
+    const HOLIDAYS = {};
+    Object.entries({
+      2026: "1/1 신정,2/16 설날 연휴,2/17 설날,2/18 설날 연휴,3/1 삼일절,3/2 대체공휴일,5/1 노동절,5/5 어린이날,5/24 부처님오신날,5/25 대체공휴일,6/3 지방선거,6/6 현충일,7/17 제헌절,8/15 광복절,8/17 대체공휴일,9/24 추석 연휴,9/25 추석,9/26 추석 연휴,10/3 개천절,10/5 대체공휴일,10/9 한글날,12/25 성탄절",
+      2027: "1/1 신정,2/6 설날 연휴,2/7 설날,2/8 설날 연휴,2/9 대체공휴일,3/1 삼일절,5/1 노동절,5/3 대체공휴일,5/5 어린이날,5/13 부처님오신날,6/6 현충일,7/17 제헌절,7/19 대체공휴일,8/15 광복절,8/16 대체공휴일,9/14 추석 연휴,9/15 추석,9/16 추석 연휴,10/3 개천절,10/4 대체공휴일,10/9 한글날,10/11 대체공휴일,12/25 성탄절,12/27 대체공휴일",
+      2028: "1/1 신정,1/26 설날 연휴,1/27 설날,1/28 설날 연휴,3/1 삼일절,4/12 국회의원 선거,5/1 노동절,5/2 부처님오신날,5/5 어린이날,6/6 현충일,7/17 제헌절,8/15 광복절,10/2 추석 연휴,10/3 추석·개천절,10/4 추석 연휴,10/5 대체공휴일,10/9 한글날,12/25 성탄절"
+    }).forEach(([y, v]) => v.split(",").forEach(t => { const [, m, d, name] = t.match(/^(\d+)\/(\d+) (.+)$/); HOLIDAYS[`${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`] = name; }));
+    function holidayOf(d) {
+      const x = (gData.extraHolidays || []).find(v => v.start <= d && v.end >= d);
+      return HOLIDAYS[ymd(d)] || (x ? x.name : "");
+    }
+    const holTag = d => holidayOf(d) ? `<span class="hol-name" title="${esc(holidayOf(d))}">${esc(holidayOf(d))}</span>` : "";
     function dayClass(item, d) {
       const k = ymd(d), t = ymd(new Date());
-      return "day-card" + (item.isCurrentMonth ? "" : " other-month") + (k < t ? " past" : "") + (k === t ? " today" : "") + (k === selectedDay ? " selected" : "") + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : "");
+      return "day-card" + (holidayOf(d) ? " holiday" : "") + (item.isCurrentMonth ? "" : " other-month") + (k < t ? " past" : "") + (k === t ? " today" : "") + (k === selectedDay ? " selected" : "") + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : "");
     }
     function vacationBars(days) {
       const at = it => new Date(it.year, it.month - 1, it.day), gap = (a, b) => Math.round((b - a) / 86400000), all = [], out = {};
@@ -2549,7 +2566,7 @@
         cell.className = dayClass(item, d);
         cell.dataset.date = ymd(d);
         cell.onclick = () => selectDay(cell.dataset.date);
-        cell.innerHTML = `<div class="day-number-row"><span class="day-number">${calRoll && item.day === 1 ? item.month + "/1" : item.day}</span>${ymd(d) >= today ? `<span class="traffic-dot ${n >= 3 ? "red" : n ? "yellow" : "green"}">${n >= 3 ? "마감" : n ? "조율" : "가능"}</span>` : ""}</div>` + vacs[ymd(d)]
+        cell.innerHTML = `<div class="day-number-row"><span class="day-number">${calRoll && item.day === 1 ? item.month + "/1" : item.day}</span>${holTag(d)}${ymd(d) >= today && (n || !holidayOf(d)) ? `<span class="traffic-dot ${n >= 3 ? "red" : n ? "yellow" : "green"}">${n >= 3 ? "마감" : n ? "조율" : "가능"}</span>` : ""}</div>` + vacs[ymd(d)]
           + events.map(r => {
             const t = timeOf(r), sub = [t, r.manager].filter(Boolean).join(" ");
             return `<div class="event-chip ${deptClassOf(r.dept).cls}${isUrgent(r) ? " is-urgent" : ""}" data-idx="${r.idx}" draggable="${isTeam()}" onclick="event.stopPropagation(); openDetailModal(${r.idx})" title="${esc([displayName(r), r.dept, whenText(r), "담당 " + (r.manager || "미배정")].join("\n"))}">
@@ -2570,7 +2587,7 @@
       const d = fromYmd(selectedDay), p = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
       const row = (r, time) => `<button class="day-item" onclick="openDetailModal(${r.idx})"><span class="di-time">${time}</span><span class="di-body"><strong>${esc(displayName(r))}</strong>${isUrgent(r) ? URGENT_BADGE : ""}<span>${esc([summaryOf(r), r.shootPlace !== "-" ? r.shootPlace : "", "담당 " + (r.manager || "미배정")].filter(Boolean).join(" · "))}</span></span></button>`;
       const shoots = getCalendarEvents(p), ends = isTeam() ? editItems().filter(it => ymd(it.end) === selectedDay) : [], vac = vacationsOn(d);
-      document.getElementById("dayPanel").innerHTML = `<h3>${p.month}월 ${p.day}일 ${DOW_KO[d.getDay()]}요일${selectedDay === ymd(new Date()) ? " · 오늘" : ""}${isTeam() ? `<button class="link-btn" onclick="openAddForm('${selectedDay}')">추가</button>` : ""}</h3>`
+      document.getElementById("dayPanel").innerHTML = `<h3>${p.month}월 ${p.day}일 ${DOW_KO[d.getDay()]}요일${selectedDay === ymd(new Date()) ? " · 오늘" : ""}${holidayOf(d) ? ` · ${esc(holidayOf(d))}` : ""}${isTeam() ? `<button class="link-btn" onclick="openAddForm('${selectedDay}')">추가</button>` : ""}</h3>`
         + (shoots.length ? "<h4>촬영</h4>" + shoots.map(r => row(r, timeOf(r) || "시간 미정")).join("") : "")
         + (ends.length ? "<h4>편집 마감</h4>" + ends.map(it => row(it.r, it.kind === "finish" ? "완료" : "마감")).join("") : "")
         + (vac.length ? `<p class="side-note">${vac.map(v => esc(`${v.name} ${v.kind || "휴가"}`)).join(", ")}</p>` : "")
@@ -3371,6 +3388,8 @@
         const start = dateFromParts(sp), end = dateFromParts(ep);
         return { name, start, end: end < start ? start : end, kind: String(cellVal(c[ci.kind]) || "").trim(), memo: String(cellVal(c[ci.memo]) || "").trim() };
       }).filter(Boolean).sort((a, b) => a.start - b.start || a.name.localeCompare(b.name));
+      gData.extraHolidays = gData.vacations.filter(v => /공휴일/.test(v.kind));
+      gData.vacations = gData.vacations.filter(v => !/공휴일/.test(v.kind));
       renderVacations(); renderCalendar();
     };
 

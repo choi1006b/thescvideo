@@ -163,7 +163,7 @@
     .viz-row i { display: block; height: 16px; border-radius: 0 4px 4px 0; background: #004185; flex: none; } .viz-row b { font-variant-numeric: tabular-nums; }
     .viz-none { color: #57606B; font-size: 13px; padding: 20px 0; }
     @media (max-width: 760px) { .viz-pair { grid-template-columns: minmax(0, 1fr); } .viz { padding: 12px; } .viz-cols { height: 160px; } }
-    body:not(.team) .team-only { display: none !important; }
+    body:not(.team) .team-only, body:not(.ot) .ot-only { display: none !important; }
     .ot-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
     .ot-card { text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--sc-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px; }
     .ot-card[aria-pressed="true"] { border-color: var(--sc-blue); box-shadow: inset 0 0 0 1px var(--sc-blue); }
@@ -746,7 +746,7 @@
     <button class="tab-item" onclick="switchTab('crawledtrend')">실시간 트렌드 <span class="pill-count" id="trendBadge">0</span></button>
     <button class="tab-item" onclick="switchTab('aiplanner')">AI 기획 구성안 제작</button>
     <button class="tab-item" onclick="openStatsTab()" data-tab="stats">월간·연간 정리 </button>
-    <button class="tab-item team-only" onclick="openOvertimeTab()" data-tab="overtime">추가근로</button>
+    <button class="tab-item ot-only" onclick="openOvertimeTab()" data-tab="overtime">추가근로</button>
   </nav>
 
   <!-- ── TAB 1: 📅 스케쥴 캘린더 ── -->
@@ -3704,12 +3704,12 @@
 
     // ── 📊 월간·연간 정리 (영상팀 전용) ──
     //    PIN 확인과 집계는 서버(Apps Script)가 하고, 시트 '📊월별 정리' 탭·노션과 같은 기준을 씀
-    let teamPin = "", otData = null, statData = null, statMode = "month", statMetric = 0;
-    try { teamPin = sessionStorage.getItem("teamPin") || ""; } catch (e) {}
+    let teamPin = "", teamOt = false, otData = null, statData = null, statMode = "month", statMetric = 0;
+    try { teamPin = sessionStorage.getItem("teamPin") || ""; teamOt = !!teamPin && sessionStorage.getItem("teamOt") === "1"; } catch (e) {}
     function isTeam() { return document.body.classList.contains("team"); }
-    function setTeam(pin) {
-      teamPin = pin;
-      try { pin ? sessionStorage.setItem("teamPin", pin) : sessionStorage.removeItem("teamPin"); } catch (e) {}
+    function setTeam(pin, ot) {
+      teamPin = pin; teamOt = !!(pin && ot);   // ot: 추가근로까지 볼 수 있는 PIN
+      try { pin ? sessionStorage.setItem("teamPin", pin) : sessionStorage.removeItem("teamPin"); teamOt ? sessionStorage.setItem("teamOt", "1") : sessionStorage.removeItem("teamOt"); } catch (e) {}
       applyTeam();
       renderInbox(); renderTickets(); renderCalendar(); renderVacations();
     }
@@ -3717,7 +3717,8 @@
       document.body.classList.toggle("team", !!teamPin);
       document.getElementById("btnTeam").innerText = teamPin ? "영상팀 로그아웃" : "영상팀 로그인";
       if (!teamPin && calendarMode === "edit") switchCalendarMode("shoot");
-      if (!teamPin) {   // 로그아웃하면 추가근로 내용을 화면에서도 지움
+      document.body.classList.toggle("ot", !!teamPin && teamOt);
+      if (!teamPin || !teamOt) {   // 로그아웃하면 추가근로 내용을 화면에서도 지움
         otData = null;
         document.getElementById("otBody").innerHTML = "";
         if (document.getElementById("view-overtime").classList.contains("active")) switchTab("calendar");
@@ -3737,7 +3738,7 @@
         let json;
         try { json = await postServer({ action: "teamLogin", pin }); } catch (e) { throw Error("서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."); }
         if (json.result !== "success") throw Error(/알 수 없는 요청/.test(json.error || "") ? "서버(Apps Script)를 새 버전으로 배포해야 로그인할 수 있습니다." : json.error || "로그인하지 못했습니다.");
-        setTeam(pin);
+        setTeam(pin, json.overtime);
         setTimeout(next, 0);
         return true;
       });
@@ -3861,7 +3862,9 @@
 
     // ── 추가근로 (영상팀 전용 · 서버가 PIN 확인 뒤에만 보냄) ──
     function openOvertimeTab() {
-      ensureTeam(() => { switchTab("overtime"); if (otData) renderOvertime(); else loadOvertime(); });
+      if (!isTeam() || !teamOt) return;
+      switchTab("overtime");
+      if (otData) renderOvertime(); else loadOvertime();
     }
     async function loadOvertime(fresh) {
       const body = document.getElementById("otBody"), pin = teamPin;
@@ -3895,7 +3898,7 @@
       renderOvertime();
     }
     function renderOvertime() {
-      if (!otData || !isTeam()) return;
+      if (!otData || !isTeam() || !teamOt) return;
       const key = document.getElementById("otMonth").value, who = document.getElementById("otWho").value, year = key.slice(0, 4);
       const people = otData.people.filter(p => !who || p.name === who);
       const won = n => n.toLocaleString("ko-KR") + "원";

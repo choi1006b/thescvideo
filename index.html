@@ -2491,17 +2491,51 @@
         return p && p.year === item.year && p.month === item.month && p.day === item.day;
       }).sort((a, b) => (timeOf(a) || "99").localeCompare(timeOf(b) || "99"));
     }
-    // 공휴일: 2027년까지는 정부 발표 기준, 2028년은 같은 규칙으로 계산한 값 (2029년부터는 여기에 추가)
-    // 임시공휴일은 시트 '🌴휴가' 탭에 이름 = 공휴일 이름, 구분 = 공휴일 로 적으면 표시됨
-    const HOLIDAYS = {};
-    Object.entries({
-      2026: "1/1 신정,2/16 설날 연휴,2/17 설날,2/18 설날 연휴,3/1 삼일절,3/2 대체공휴일,5/1 노동절,5/5 어린이날,5/24 부처님오신날,5/25 대체공휴일,6/3 지방선거,6/6 현충일,7/17 제헌절,8/15 광복절,8/17 대체공휴일,9/24 추석 연휴,9/25 추석,9/26 추석 연휴,10/3 개천절,10/5 대체공휴일,10/9 한글날,12/25 성탄절",
-      2027: "1/1 신정,2/6 설날 연휴,2/7 설날,2/8 설날 연휴,2/9 대체공휴일,3/1 삼일절,5/1 노동절,5/3 대체공휴일,5/5 어린이날,5/13 부처님오신날,6/6 현충일,7/17 제헌절,7/19 대체공휴일,8/15 광복절,8/16 대체공휴일,9/14 추석 연휴,9/15 추석,9/16 추석 연휴,10/3 개천절,10/4 대체공휴일,10/9 한글날,10/11 대체공휴일,12/25 성탄절,12/27 대체공휴일",
-      2028: "1/1 신정,1/26 설날 연휴,1/27 설날,1/28 설날 연휴,3/1 삼일절,4/12 국회의원 선거,5/1 노동절,5/2 부처님오신날,5/5 어린이날,6/6 현충일,7/17 제헌절,8/15 광복절,10/2 추석 연휴,10/3 추석·개천절,10/4 추석 연휴,10/5 대체공휴일,10/9 한글날,12/25 성탄절"
-    }).forEach(([y, v]) => v.split(",").forEach(t => { const [, m, d, name] = t.match(/^(\d+)\/(\d+) (.+)$/); HOLIDAYS[`${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`] = name; }));
+    // ── 공휴일 (해마다 고칠 필요 없음) ──
+    // 정해진 공휴일과 대체공휴일은 '관공서의 공휴일에 관한 규정'대로 계산, 임시공휴일·선거일은 서버가 구글 공휴일 달력에서 받아옴
+    // 회사 휴무일은 시트 '🌴휴가' 탭에 이름 = 표시할 이름, 구분 = 공휴일 로 적으면 표시됨
+    // 음력 명절의 양력 날짜(설날 부처님오신날 추석), 2050년까지
+    const LUNAR = "2026 2/17 5/24 9/25,2027 2/7 5/13 9/15,2028 1/27 5/2 10/3,2029 2/13 5/20 9/22,2030 2/3 5/9 9/12,2031 1/23 5/28 10/1,2032 2/11 5/16 9/19,2033 1/31 5/6 9/8,2034 2/19 5/25 9/27,2035 2/8 5/15 9/16,2036 1/28 5/3 10/4,2037 2/15 5/22 9/24,2038 2/4 5/11 9/13,2039 1/24 4/30 10/2,2040 2/12 5/18 9/21,2041 2/1 5/7 9/10,2042 1/22 5/26 9/28,2043 2/10 5/16 9/17,2044 1/30 5/5 10/5,2045 2/17 5/24 9/25,2046 2/6 5/13 9/15,2047 1/26 5/2 10/4,2048 2/14 5/20 9/22,2049 2/2 5/9 9/11,2050 1/23 5/28 9/30";
+    const holYears = {};
+    let holExtra = {};
+    try { holExtra = JSON.parse(localStorage.getItem("holExtra") || "{}").days || {}; } catch (e) {}
+    function holidaysIn(y) {
+      if (holYears[y]) return holYears[y];
+      const out = {}, at = (m, d) => new Date(y, m - 1, d), next = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+      const put = (d, name) => { const k = ymd(d); out[k] = out[k] ? out[k] + "·" + name : name; };
+      const fixed = [[3, 1, "삼일절"], [5, 1, "노동절"], [5, 5, "어린이날"], [7, 17, "제헌절"], [8, 15, "광복절"], [10, 3, "개천절"], [10, 9, "한글날"], [12, 25, "성탄절"]].map(([m, d, n]) => [at(m, d), n]), blocks = [];
+      const row = LUNAR.split(",").find(l => l.startsWith(y + " "));
+      if (row) {
+        const [seol, budd, chu] = row.split(" ").slice(1).map(t => at(...t.split("/").map(Number)));
+        fixed.push([budd, "부처님오신날"]);
+        blocks.push([seol, "설날"], [chu, "추석"]);
+      }
+      put(at(1, 1), "신정"); put(at(6, 6), "현충일");
+      blocks.forEach(([d, n]) => [-1, 0, 1].forEach(i => put(next(d, i), i ? n + " 연휴" : n)));
+      fixed.forEach(([d, n]) => put(d, n));
+      const busy = d => out[ymd(d)] || d.getDay() % 6 === 0, subs = [];
+      // 설·추석 연휴는 일요일이나 다른 공휴일과, 나머지는 토·일요일이나 다른 공휴일과 겹치면 다음 첫 평일이 대체공휴일
+      blocks.forEach(([d]) => { if ([-1, 0, 1].some(i => next(d, i).getDay() === 0 || out[ymd(next(d, i))].includes("·"))) subs.push(next(d, 1)); });
+      const inBlock = d => blocks.some(([b]) => Math.abs(Math.round((d - b) / 86400000)) <= 1), seen = {};
+      fixed.forEach(([d]) => { if (!inBlock(d) && !seen[ymd(d)] && (d.getDay() % 6 === 0 || out[ymd(d)].includes("·"))) { seen[ymd(d)] = 1; subs.push(d); } });
+      subs.sort((a, b) => a - b).forEach(d => { do { d = next(d, 1); } while (busy(d)); put(d, "대체공휴일"); });
+      return holYears[y] = out;
+    }
+    async function loadHolidays() {
+      try {
+        if (Date.now() - (JSON.parse(localStorage.getItem("holExtra") || "{}").at || 0) < 86400000) return;   // 하루 한 번만
+      } catch (e) {}
+      try {
+        const json = await postServer({ action: "getHolidays" });
+        if (json.result !== "success") return;
+        holExtra = json.days;
+        try { localStorage.setItem("holExtra", JSON.stringify({ at: Date.now(), days: holExtra })); } catch (e) {}
+        renderCalendar();
+      } catch (e) {}
+    }
     function holidayOf(d) {
       const x = (gData.extraHolidays || []).find(v => v.start <= d && v.end >= d);
-      return HOLIDAYS[ymd(d)] || (x ? x.name : "");
+      return holidaysIn(d.getFullYear())[ymd(d)] || holExtra[ymd(d)] || (x ? x.name : "");
     }
     const holTag = d => holidayOf(d) ? `<span class="hol-name" title="${esc(holidayOf(d))}">${esc(holidayOf(d))}</span>` : "";
     function dayClass(item, d) {
@@ -3690,6 +3724,7 @@
 
     // ── 실행 초기화 ──
     applyTeam();
+    loadHolidays();
     renderCalendar();
     renderPortfolioGrids();
     fetchDailyGeminiTrends();

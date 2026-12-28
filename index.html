@@ -638,6 +638,15 @@
     .day-number-row { gap: 5px; } .day-number { flex: none; } .hol-name { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--accent-red); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (max-width: 768px) { .day-number-row { gap: 0; } .hol-name { flex: 1 0 100%; white-space: normal; word-break: break-all; line-height: 15px; letter-spacing: -0.5px; } }
     #reqWork { align-items: center; flex: 1 0 100%; } #reqWork > b { font-size: 13px; margin-right: 6px; }
+    /* 편집 일정·피드백 */
+    .gantt.by-project .g-row { grid-template-columns: 184px repeat(var(--n), minmax(18px, 1fr)); min-width: 742px; }
+    .gantt.by-project .g-row:not(.g-head) .g-name { padding: 0; } .g-proj { display: block; width: 100%; min-height: 46px; padding: 7px 10px; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; } .g-proj:hover { background: #F3F5F7; }
+    .g-proj strong { display: block; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .g-proj > span { display: block; margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .g-row.is-done .g-proj, .g-row.is-done .edit-bar { opacity: 0.55; }
+    .g-proj .fb-open, .fb-open { color: var(--accent-red); font-weight: 600; }
+    .plan-line { display: flex; align-items: center; gap: 12px; font-size: 13.5px; } .plan-line > div { flex: 1; line-height: 1.6; } .plan-line .btn-action { flex: none; }
+    .fb-item { padding: 9px 0; border-top: 1px solid var(--border-subtle); font-size: 13.5px; line-height: 1.6; } .fb-item:first-child { border-top: 0; padding-top: 2px; } .fb-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-muted); } .fb-head b { color: var(--text-primary); } .fb-head em { font-style: normal; color: var(--accent-green); font-weight: 600; } .fb-head button { margin-left: auto; } .fb-text { white-space: pre-wrap; word-break: break-word; } .fb-text a { color: #004185; text-decoration: underline; } .fb-item.done .fb-text { color: var(--text-muted); }
+    .fb-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; } .fb-form textarea { grid-column: 1 / -1; min-height: 72px; resize: vertical; }
+    @media (max-width: 768px) { .gantt.by-project .g-row { grid-template-columns: 138px repeat(var(--n), minmax(22px, 1fr)); min-width: 820px; } }
     /* 편의성 */
     .cal-nav button.cal-range { font-size: 13px; margin-left: 4px; width: auto; white-space: nowrap; } .toast { bottom: 88px; } .todo-list { max-height: 260px; overflow-y: auto; }
     .todo-group { border-top: 1px solid #E3E6EA; } .todo-group:first-of-type { border-top: 0; } .todo-group summary { cursor: pointer; padding: 8px 0; font-size: 13.5px; font-weight: 600; } .todo-group summary b { color: var(--accent-red); margin-left: 6px; } .todo-group .day-item { padding: 5px 0 5px 14px; } .todo-group .day-item span { display: block; font-size: 12px; color: var(--text-muted); }
@@ -732,7 +741,8 @@
           </div>
           <div class="seg" id="editViewSeg" style="display:none;">
             <button class="active" id="editViewWeek" onclick="setEditView('week')">달력</button>
-            <button id="editViewMgr" onclick="setEditView('manager')">담당자별</button>
+            <button id="editViewProj" onclick="setEditView('project')">프로젝트별</button>
+            <button id="editViewMgr" onclick="setEditView('manager')">편집자별</button>
           </div>
           <span class="cal-gap"></span>
           <select id="calManager" class="form-control" onchange="calManager = this.value; renderCalendar()" aria-label="담당자"></select>
@@ -1473,6 +1483,9 @@
     // (구글폼에 질문을 추가하면 새 열이 중간에 끼어들어 뒤쪽 열이 밀리기 때문)
     const REQ_HEADER_RULES = [
       ["work",        n => n.includes("작업 상태")],
+      ["editor",      n => n.includes("편집자")],
+      ["editStart",   n => n.includes("편집 시작일")],
+      ["feedback",    n => n.includes("수정 피드백")],
       // [키, 판정 함수] — 위에서부터 먼저 맞는 규칙이 해당 열을 가져감
       ["hidden",      n => n.includes("숨김")],
       // '영상 유형' 질문 제목/설명에 "숏폼·롱폼·개수"가 들어가도 유형 칸으로 인식되도록 '유형'이 있으면 먼저 유형으로
@@ -1587,6 +1600,9 @@
           manager: txt(r, "manager"),
           memo: txt(r, "memo"),
           work: txt(r, "work"),
+          editor: txt(r, "editor"),
+          editStart: formatAnyDate(cellAt(r, "editStart")) || txt(r, "editStart"),
+          feedback: txt(r, "feedback"),
           hidden: !!txt(r, "hidden"),
           teamFinish: formatAnyDate(cellAt(r, "teamFinish")) || txt(r, "teamFinish") || "-",
           status: statusText
@@ -1594,6 +1610,7 @@
       });
 
       numberDuplicateProjects();
+      refreshFeedback();
       const badge = document.getElementById("reqBadge");
       if (badge) badge.innerText = gData.requests.filter(r => !isHiddenFromList(r)).length;
       renderInbox();
@@ -1990,6 +2007,11 @@
       try { localStorage.removeItem("reqFilter"); } catch (e) {}
       renderTickets();
     }
+    // 편집자를 따로 정하지 않은 의뢰는 담당자가 편집하는 것으로 봄
+    function editorsOf(r) { const e = String(r.editor || "").split(/[,，\/]/).map(n => n.trim()).filter(Boolean); return e.length ? e : managersOf(r); }
+    function editorText(r) { return r.editor || (r.manager ? `${r.manager} (담당자)` : "미정"); }
+    // 목록에서 사람으로 거를 때: 영상팀에게는 편집자도 포함
+    function peopleOf(r) { return isTeam() ? [...new Set(managersOf(r).concat(editorsOf(r)))] : managersOf(r); }
     function managersOf(r) { return String(r.manager || "").split(/[,，\/]/).map(n => n.trim()).filter(Boolean); }
     function scheduleDateOf(r) { return dateFromParts(parseDateParts(r.shootDate) || parseDateParts(r.deadLine)); }
     function isThisWeek(d) {
@@ -2041,8 +2063,8 @@
         (!reqFilter.scope || scopeKind(r) === reqFilter.scope) &&
         (!reqFilter.dept || r.dept === reqFilter.dept) &&
         (!reqFilter.type || r.videoType === reqFilter.type) &&
-        (!reqFilter.manager || (reqFilter.manager === "미배정" ? managersOf(r).length === 0 : managersOf(r).includes(reqFilter.manager))) &&
-        (!q || q.split(/\s+/).every(w => (searchText(r) + (isTeam() ? " " + r.work : "")).includes(w)))
+        (!reqFilter.manager || (reqFilter.manager === "미배정" ? managersOf(r).length === 0 : peopleOf(r).includes(reqFilter.manager))) &&
+        (!q || q.split(/\s+/).every(w => (searchText(r) + (isTeam() ? " " + r.work + " " + String(r.editor || "").toLowerCase() : "")).includes(w)))
       );
     }
     function sortReqs(list) {
@@ -2069,7 +2091,7 @@
         `<button class="${cur === k ? "active" : ""}" aria-pressed="${cur === k}" onclick="setReqFilter('work','${k}')">${label}${k ? `<span class="cnt">${pool.filter(r => workOf(r) === k).length}</span>` : ""}</button>`).join("");
       fillSelect("reqDept", "부서", countBy(base, r => r.dept), reqFilter.dept);
       fillSelect("reqType", "유형", countBy(base, r => r.videoType), reqFilter.type);
-      const mgr = countBy(base, r => managersOf(r));
+      const mgr = countBy(base, r => peopleOf(r));
       const unassigned = base.filter(r => managersOf(r).length === 0).length;
       fillSelect("reqManager", "담당자", (unassigned ? [["미배정", unassigned]] : []).concat(mgr), reqFilter.manager);
       const sortEl = document.getElementById("reqSort"); if (sortEl) sortEl.value = reqFilter.sort;
@@ -2141,6 +2163,85 @@
       if (ok) r.work = v;
       document.querySelectorAll(".work-seg button").forEach(b => { b.disabled = false; b.classList.toggle("on", b.innerText === r.work); });
     }
+    // ── 편집 일정 정하기 (영상팀) ──
+    function planHtml(r) {
+      const st = parseDateParts(r.editStart), fi = parseDateParts(r.teamFinish), md = p => fmtMD(dateFromParts(p));
+      return `<div class="plan-line"><div>편집자 <strong>${esc(editorText(r))}</strong><br>${st || fi ? `${st ? md(st) : "시작일 미정"} ~ ${fi ? md(fi) : "종료일 미정"}` : "기간 미정"}</div><button class="btn-action sec" onclick="openPlanForm(${r.idx})">정하기</button></div>`;
+    }
+    function openPlanForm(idx) {
+      const r = gData.requests[idx];
+      if (!r) return;
+      ensureTeam(() => {
+        const v = x => { const p = parseDateParts(x); return p ? ymd(dateFromParts(p)) : ""; }, names = [...new Set(gData.requests.flatMap(x => managersOf(x).concat(editorsOf(x))))].sort();
+        openForm("편집 일정 정하기", `
+          <p class="form-text"><strong>${esc(displayName(r))}</strong><br>담당자 ${esc(r.manager || "미배정")} · 희망 마감 ${esc(r.deadLine)}</p>
+          <div class="form-grid">
+            <div class="full"><label for="fEditor">편집자</label><input id="fEditor" class="form-control" list="fEditors" value="${esc(r.editor || "")}" placeholder="여러 명이면 쉼표로"><datalist id="fEditors">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist></div>
+            <div><label for="fStart">편집 시작일</label><input type="date" id="fStart" class="form-control" value="${v(r.editStart)}"></div>
+            <div><label for="fFinish">예상 종료일</label><input type="date" id="fFinish" class="form-control" value="${v(r.teamFinish)}"></div>
+          </div>
+          ${/@/.test(r.email || "") ? '<label class="form-check"><input type="checkbox" id="fNotify" checked> 예상 종료일이 바뀌면 신청자에게 메일 보내기</label>' : ""}
+          <p class="form-hint">예상 종료일은 신청자에게 '영상팀 예상 완료'로 보입니다.</p>`, "저장", async () => {
+          const start = fv("fStart"), finish = fv("fFinish"), editor = fv("fEditor").trim(), n = document.getElementById("fNotify");
+          if (start && finish && start > finish) throw Error("편집 시작일이 예상 종료일보다 늦습니다.");
+          const ok = await sendWebhook({ action: "editPlan", ...reqKey(r), editor, start, finish, notify: n && n.checked ? "1" : "0" }, "편집 일정을 저장했습니다.");
+          if (ok) {
+            const now = gData.requests[idx], dot = x => x ? x.replace(/-/g, ". ") : "";
+            if (now && now.tsKey === r.tsKey && now.project === r.project) {
+              Object.assign(now, { editor, editStart: dot(start), teamFinish: dot(finish) || "-" });
+              renderCalendar();
+              if (document.getElementById("detailModal").classList.contains("active")) openDetailModal(idx);
+            }
+          }
+          return ok;
+        });
+      });
+    }
+
+    // ── 수정 피드백: 시트 한 칸에 "[날짜 시각 이름] 내용" 으로 쌓임, 반영이 끝난 것은 맨 앞에 ✅ ──
+    function feedbackOf(r) {
+      const t = String(r.feedback || ""), re = /^(✅ )?(\[(\d{4})\.(\d{2})\.(\d{2} \d{2}:\d{2}) ([^\]\n]*)\])/gm, hits = [...t.matchAll(re)];
+      const out = hits.map((m, i) => ({ no: i, head: m[2], done: !!m[1], at: `${+m[4]}/${+m[5].slice(0, 2)} ${m[5].slice(3)}`, name: m[6], text: t.slice(m.index + m[0].length, i + 1 < hits.length ? hits[i + 1].index : undefined).trim() }));
+      const lead = t.slice(0, hits.length ? hits[0].index : undefined).trim();   // 시트나 노션에서 머리글 없이 적은 글
+      return lead ? [{ no: -1, head: "", done: false, at: "", name: "시트에서 적은 내용", text: lead }].concat(out) : out;
+    }
+    function openFeedback(r) { return feedbackOf(r).filter(f => f.no >= 0 && !f.done).length; }
+    function feedbackListHtml(r) {
+      const list = feedbackOf(r);
+      return list.length ? list.map(f => `<div class="fb-item${f.done ? " done" : ""}"><div class="fb-head"><b>${esc(f.name)}</b>${f.at}${f.done ? "<em>반영 완료</em>" : ""}${isTeam() && f.no >= 0 ? `<button class="link-btn" onclick="markFeedback(${r.idx}, ${f.no}, this)">${f.done ? "되돌리기" : "반영 완료로 표시"}</button>` : ""}</div><div class="fb-text">${linkify(f.text)}</div></div>`).join("") : '<p class="side-empty">아직 남긴 피드백이 없습니다.</p>';
+    }
+    function feedbackHtml(r) {
+      return `<div id="fbList">${feedbackListHtml(r)}</div>
+        <div class="fb-form"><textarea id="fbText" class="form-control" maxlength="2000" aria-label="피드백 내용" placeholder="예: 0:12 자막을 '무료 상담'으로 바꿔 주세요"></textarea>
+        <input id="fbName" class="form-control" maxlength="20" aria-label="이름" placeholder="이름" value="${esc(isTeam() ? "영상팀" : lsGet("fbName") || (r.applicant === "-" ? "" : r.applicant))}">
+        <button class="btn-action pri" id="fbSend" onclick="sendFeedback(${r.idx})">피드백 남기기</button></div>`;
+    }
+    async function sendFeedback(idx) {
+      const r = gData.requests[idx], b = document.getElementById("fbSend"), text = fv("fbText").trim(), name = fv("fbName").trim();
+      if (!r || b.disabled) return;
+      if (!text) { toast("피드백 내용을 적어 주세요.", true); return; }
+      if (!name) { toast("이름을 적어 주세요.", true); return; }
+      b.disabled = true;
+      const ok = await sendWebhook({ action: "addFeedback", ...reqKey(r), name, text }, isTeam() ? "피드백을 남겼습니다." : "피드백을 남겼습니다. 영상팀에 메일로 전달됩니다.");
+      b.disabled = false;
+      if (!ok) return;
+      if (!isTeam()) lsSet("fbName", name);
+      if (b.isConnected) document.getElementById("fbText").value = "";
+    }
+    async function markFeedback(idx, no, b) {
+      const r = gData.requests[idx], f = r && feedbackOf(r).find(x => x.no === no);
+      if (!f) return;
+      b.disabled = true;
+      const ok = await sendWebhook({ action: "markFeedback", ...reqKey(r), no, head: f.head, done: f.done ? "0" : "1" }, f.done ? "반영 전으로 되돌렸습니다." : "반영 완료로 표시했습니다.");
+      if (!ok) b.disabled = false;
+    }
+    // 시트를 다시 읽으면 열려 있는 상세 화면의 피드백 목록도 새로 그림 (작성 중인 글은 그대로)
+    let detailKey = "";
+    const keyOf = r => [r.tsKey, r.project, r.applicant].join("|");
+    function refreshFeedback() {
+      const box = document.getElementById("fbList"), r = gData.requests[detailReqIdx];
+      if (box && r && keyOf(r) === detailKey && document.getElementById("detailModal").classList.contains("active")) box.innerHTML = feedbackListHtml(r);
+    }
     const hasText = v => !/^\s*(-|없음|없습니다\.?|해당 ?없음)?\s*$/.test(String(v || ""));
 
     function detailSection(title, bodyHtml, extraClass) {
@@ -2158,7 +2259,7 @@
     function openDetailModal(idx) {
       const r = gData.requests[idx];
       if (!r) return;
-      detailReqIdx = idx;
+      detailReqIdx = idx; detailKey = keyOf(r);
 
       document.getElementById("detailTitle").innerText = `[${r.dept}] ${displayName(r)}${isUrgent(r) ? "  급건" : ""}`;
 
@@ -2188,6 +2289,7 @@
         ${isUrgent(r) ? `<div style="font-size:12px; font-weight:700; color:#B3261E; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.45); border-radius:6px; padding:7px 10px; margin-bottom:10px;">급건 슬롯 사용 의뢰 — ${esc(r.urgent)}</div>` : ""}
         ${r.dupNo ? `<div style="font-size:12px; color:#8A5A00; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); border-radius:6px; padding:7px 10px; margin-bottom:10px;">${esc(dupHint(r))}</div>` : ""}
         ${isTeam() && !isPendingStatus(r.status) ? detailSection("진행 상황 (영상팀만 보임)", `<div class="work-seg">${WORK_STATES.map(w => `<button type="button" class="${r.work === w ? "on" : ""}" onclick="setWork(${idx}, '${w}')">${w}</button>`).join("")}</div>`) : ""}
+        ${isTeam() && !isPendingStatus(r.status) && !isShootOnly(r) ? detailSection("편집 일정 (영상팀만 보임)", planHtml(r)) : ""}
         <div class="detail-meta-grid">${meta}</div>
         ${hasText(r.scriptReq) ? detailSection("스크립트 제작 시 필수 내용 · 필수 컷 (소구점 포인트)", `<div class="detail-section-body">${linkify(r.scriptReq)}</div>`, "highlight-usp") : ""}
         ${hasText(r.plan) ? detailSection("기획 개요", `<div class="detail-section-body">${linkify(r.plan)}</div>`) : ""}
@@ -2195,9 +2297,9 @@
         ${hasText(r.cast) ? detailSection("출연자 정보 · 제작 포맷", `<div class="detail-section-body">${linkify(r.cast)}</div>`) : ""}
         ${fileHtml ? detailSection("첨부 파일", fileHtml) : ""}
         ${hasText(memoOf(r)) ? detailSection("비고", `<div class="detail-section-body">${linkify(memoOf(r))}</div>`) : ""}
+        ${isPendingStatus(r.status) || /반려|취소/.test(r.status) ? "" : detailSection("수정 피드백", feedbackHtml(r))}
         <div class="detail-actions">
           ${hasNoShootDate(r) ? "" : `<button class="btn-action sec team-only" onclick="openMoveForm(${idx}, 'shoot')">촬영 날짜 옮기기</button>`}
-          ${isShootOnly(r) ? "" : `<button class="btn-action sec team-only" onclick="openMoveForm(${idx}, 'edit')">예상 완료일 바꾸기</button>`}
           <button class="btn-action sec team-only" onclick="openAddForm('', gData.requests[${idx}].project, gData.requests[${idx}].dept)">수정 작업 추가</button>
           ${r.hidden || hasNoShootDate(r) ? `<button class="btn-action sec team-only" onclick="setRequestHidden(${idx}, ${!r.hidden})">${r.hidden ? "목록에 다시 표시" : "목록에서 숨기기"}</button>` : ""}
           <button class="btn-action sec" onclick="closeDetailModal(); jumpToRequestByIndex(${idx})">신청내역에서 보기</button>
@@ -2323,6 +2425,7 @@
       editView = v;
       document.getElementById("editViewWeek").classList.toggle("active", v === "week");
       document.getElementById("editViewMgr").classList.toggle("active", v === "manager");
+      document.getElementById("editViewProj").classList.toggle("active", v === "project");
       renderCalendar();
     }
     function ymd(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
@@ -2353,48 +2456,61 @@
       return l.length > 28 ? l.slice(0, 28) + "…" : l;
     }
     function byManager(r) { return !calManager || (calManager === "-" ? !managersOf(r).length : managersOf(r).includes(calManager)); }
+    function byEditor(r) { return !calManager || (calManager === "-" ? !editorsOf(r).length : editorsOf(r).includes(calManager)); }
     function editItems() {
-      return (gData.requests || []).filter(r => r.status && !/대기|반려/.test(r.status) && !isShootOnly(r) && byManager(r))
+      return (gData.requests || []).filter(r => r.status && !/대기|반려/.test(r.status) && !isShootOnly(r) && byEditor(r))
         .map(r => { const es = getEditSchedule(r); return es && es.end.getFullYear() > 2000 ? Object.assign({ r }, es) : null; }).filter(Boolean);
     }
     function barHtml(it, contL, contR) {
-      const r = it.r, extra = [isTeam() ? r.work : "", summaryOf(r), editView === "manager" ? "" : r.manager].filter(Boolean).join(" · ");
+      if (editView === "project" && calendarMode === "edit") return `${contL ? "‹ " : ""}${fmtMD(it.start)} ~ ${fmtMD(it.end)}${contR ? "" : `<span class="end-mark">${it.kind === "finish" ? "완료" : "마감"}</span>`}`;
+      const r = it.r, extra = [isTeam() ? r.work : "", summaryOf(r), editView === "manager" ? "" : editorsOf(r).join(", ")].filter(Boolean).join(" · ");
       return `${contL ? "‹ " : ""}${isUrgent(r) ? "<b>급건</b> " : ""}${/수정 작업/.test(r.videoType) ? "<b>수정</b> " : ""}${esc(displayName(r))}${extra ? `<span class="bar-sub">${esc(extra)}</span>` : ""}${contR ? "" : `<span class="end-mark">${it.kind === "finish" ? "완료" : "마감"}</span>`}`;
     }
     function makeBar(it, contL, contR) {
       const r = it.r, bar = document.createElement("div"), today = new Date(); today.setHours(0, 0, 0, 0);
       bar.className = `edit-bar ${deptClassOf(r.dept).cls}${isUrgent(r) ? " is-urgent" : ""}${it.end < today ? " is-past" : ""}`;
-      bar.title = `${displayName(r)}\n${r.dept} · 담당 ${r.manager || "미배정"}\n${fmtMD(it.start)} ~ ${fmtMD(it.end)} (${it.kind === "finish" ? "영상팀 예상 완료일" : "희망 마감일"})${isTeam() ? "\n끌어서 놓으면 예상 완료일이 바뀝니다" : ""}`;
+      bar.title = `${displayName(r)}\n${r.dept} · 편집 ${editorText(r)}\n${fmtMD(it.start)} ~ ${fmtMD(it.end)} (${it.kind === "finish" ? "영상팀 예상 완료일" : "희망 마감일"})${isTeam() ? "\n끌어서 놓으면 예상 완료일이 바뀝니다" : ""}`;
       bar.innerHTML = barHtml(it, contL, contR);
       bar.dataset.idx = r.idx; bar.draggable = isTeam();
       bar.onclick = () => openDetailModal(r.idx);
       return bar;
     }
-    // 담당자별: 한 줄에 한 사람, 가로는 한 달
-    function renderManagerView(grid, y, m) {
-      const n = new Date(y, m, 0).getDate(), first = new Date(y, m - 1, 1), last = new Date(y, m - 1, n);
-      const items = editItems().filter(it => it.start <= last && it.end >= first), groups = {};
-      items.forEach(it => (managersOf(it.r).length ? managersOf(it.r) : ["미배정"]).forEach(k => {
-        if (!calManager || calManager === "-" || k === calManager) (groups[k] = groups[k] || []).push(it);
-      }));
-      const names = Object.keys(groups).sort((a, b) => (a === "미배정") - (b === "미배정") || a.localeCompare(b)), todayKey = ymd(new Date());
-      grid.className = "gantt"; grid.style.setProperty("--n", n);
+    // 가로 한 달 표: 편집자별(한 줄에 한 사람) / 프로젝트별(한 줄에 의뢰 하나)
+    function renderGantt(grid, y, m) {
+      const byProject = editView === "project", n = new Date(y, m, 0).getDate(), first = new Date(y, m - 1, 1), last = new Date(y, m - 1, n), todayKey = ymd(new Date());
+      const items = editItems().filter(it => it.start <= last && it.end >= first);
+      let rows;
+      if (byProject) {
+        const done = it => it.r.work === "완료", rank = it => done(it) ? 2 : ymd(it.end) < todayKey ? 1 : 0;   // 진행 중·예정 → 기간이 지난 것 → 완료
+        rows = items.sort((a, b) => rank(a) - rank(b) || a.start - b.start || a.end - b.end).map(it => {
+          const r = it.r, open = openFeedback(r);
+          return { items: [it], done: done(it), name: `<button class="g-proj" onclick="openDetailModal(${r.idx})" title="${esc(displayName(r))}"><strong>${esc(displayName(r))}</strong><span>${open ? `<i class="fb-open" style="font-style:normal;">피드백 ${open}</i> · ` : ""}${esc([editorsOf(r).join(", ") || "편집자 미정", r.work].filter(Boolean).join(" · "))}</span></button>` };
+        });
+      } else {
+        const groups = {};
+        items.forEach(it => (editorsOf(it.r).length ? editorsOf(it.r) : ["미배정"]).forEach(k => {
+          if (!calManager || calManager === "-" || k === calManager) (groups[k] = groups[k] || []).push(it);
+        }));
+        rows = Object.keys(groups).sort((a, b) => (a === "미배정") - (b === "미배정") || a.localeCompare(b))
+          .map(k => ({ items: groups[k].sort((a, b) => a.start - b.start), name: `${esc(k)}<span>${groups[k].length}건</span>` }));
+      }
+      grid.className = "gantt" + (byProject ? " by-project" : ""); grid.style.setProperty("--n", n);
       const dayCells = (inner) => Array.from({ length: n }, (_, i) => {
-        const d = new Date(y, m - 1, i + 1), k = ymd(d);
-        return `<div title="${esc(holidayOf(d))}" class="g-day${d.getDay() % 6 && !holidayOf(d) ? "" : " off"}${holidayOf(d) ? " holiday" : ""}${k === todayKey ? " today" : ""}" data-date="${k}" style="grid-column:${i + 2};${inner ? "" : " grid-row:1 / -1;"}">${inner ? i + 1 : ""}</div>`;
+        const d = new Date(y, m - 1, i + 1), k = ymd(d), hol = holidayOf(d);
+        return `<div title="${esc(hol)}" class="g-day${d.getDay() % 6 && !hol ? "" : " off"}${hol ? " holiday" : ""}${k === todayKey ? " today" : ""}" data-date="${k}" style="grid-column:${i + 2};${inner ? "" : " grid-row:1 / -1;"}">${inner ? i + 1 : ""}</div>`;
       }).join("");
-      grid.innerHTML = `<div class="g-row g-head"><div class="g-name"></div>${dayCells(true)}</div>` + (names.length ? "" : '<p class="side-empty" style="padding:24px;">이 달에 편집 일정이 없습니다.</p>');
-      names.forEach(name => {
+      grid.innerHTML = `<div class="g-row g-head"><div class="g-name">${byProject ? "프로젝트" : "편집자"}</div>${dayCells(true)}</div>` + (rows.length ? "" : '<p class="side-empty" style="padding:24px;">이 달에 편집 일정이 없습니다.</p>');
+      rows.forEach(g => {
         const row = document.createElement("div"), ends = [];
-        row.className = "g-row";
-        const placed = groups[name].sort((a, b) => a.start - b.start).map(it => {
+        row.className = "g-row" + (g.done ? " is-done" : "");
+        const placed = g.items.map(it => {
           const s0 = it.start < first ? 1 : it.start.getDate(), e0 = it.end > last ? n : it.end.getDate();
           let lane = ends.findIndex(x => x < s0); if (lane < 0) lane = ends.push(0) - 1;
           ends[lane] = e0;
           return { it, s0, e0, lane };
         });
-        row.style.gridTemplateRows = `repeat(${ends.length}, 28px)`;
-        row.innerHTML = `<div class="g-name" style="grid-row:1 / -1;">${esc(name)}<span>${groups[name].length}건</span></div>` + dayCells(false);
+        row.style.gridTemplateRows = byProject ? "minmax(46px, auto)" : `repeat(${ends.length}, 28px)`;
+        row.innerHTML = `<div class="g-name" style="grid-row:1 / -1;">${g.name}</div>` + dayCells(false);
         placed.forEach(p => {
           const bar = makeBar(p.it, p.it.start < first, p.it.end > last);
           bar.style.gridColumn = `${p.s0 + 1} / ${p.e0 + 2}`; bar.style.gridRow = p.lane + 1;
@@ -2402,11 +2518,13 @@
         });
         grid.appendChild(row);
       });
+      const t = grid.querySelector(".g-head .today"), w = grid.querySelector(".g-name").offsetWidth;   // 좁은 화면에서는 오늘이 보이게
+      grid.scrollLeft = t ? Math.max(0, t.offsetLeft - w - (grid.clientWidth - w) / 2) : 0;
     }
 
     // 편집 일정 기간
     //  끝 = 영상팀 예상 완료일 (있으면 우선) → 없으면 희망 마감일
-    //  시작 = 촬영이 있는 건은 촬영 희망일 → 촬영일이 없으면(편집만) 접수일
+    //  시작 = 영상팀이 정한 편집 시작일 (있으면 우선) → 촬영이 있는 건은 촬영 희망일 → 촬영일이 없으면(편집만) 접수일
     function getEditSchedule(r) {
       const fin = parseDateParts(r.teamFinish);
       const dl = parseDateParts(r.deadLine);
@@ -2415,8 +2533,9 @@
       const end = dateFromParts(endParts);
 
       let start = null;
-      const shoot = parseDateParts(r.shootDate);
-      if (shoot) start = dateFromParts(shoot);
+      const shoot = parseDateParts(r.shootDate), planned = parseDateParts(r.editStart);
+      if (planned) start = dateFromParts(planned);
+      else if (shoot) start = dateFromParts(shoot);
       else {
         const ts = parseDateParts(r.timestamp);
         if (ts) start = dateFromParts(ts);
@@ -2581,7 +2700,9 @@
     function renderCalendar() {
       const grid = document.getElementById("calDaysGrid");
       if (!grid) return;
-      const { y, m } = viewMonth(), edit = calendarMode === "edit", mgr = edit && editView === "manager";
+      const names = [...new Set((gData.requests || []).flatMap(calendarMode === "edit" ? editorsOf : managersOf))].sort();
+      if (calManager && calManager !== "-" && gData.requests && gData.requests.length && !names.includes(calManager)) calManager = "";
+      const { y, m } = viewMonth(), edit = calendarMode === "edit", mgr = edit && editView !== "week";
       grid.innerHTML = ""; grid.className = "days-grid";
       const roll = calRoll && !mgr, days = roll ? rollDays() : generateMonthDays(y, m), last = days[days.length - 1];
       document.getElementById("calTitle").innerText = roll ? `${days[0].month}/${days[0].day} ~ ${last.month}/${last.day}` : `${y}년 ${m}월`;
@@ -2589,16 +2710,15 @@
       document.getElementById("calWeekdays").style.display = mgr ? "none" : "";
       document.getElementById("editViewSeg").style.display = edit ? "" : "none";
       document.getElementById("trafficLegend").style.display = edit ? "none" : "";
-      document.getElementById("calModeDesc").innerText = (edit ? "막대는 촬영일(촬영이 없으면 접수일)부터 예상 완료일까지입니다. 예상 완료일이 없으면 희망 마감일까지 표시합니다."
+      document.getElementById("calModeDesc").innerText = (edit ? "막대는 편집 시작일부터 예상 완료일까지입니다. 정하지 않은 의뢰는 촬영일(없으면 접수일)부터 희망 마감일까지, 편집자는 담당자로 표시합니다."
         : "승인된 촬영만 표시합니다.") + (isTeam() ? (edit ? " 막대를 끌어서 놓으면 예상 완료일이 바뀝니다." : " 일정을 끌어서 다른 날에 놓으면 날짜가 바뀝니다.") : "");
-      const names = [...new Set((gData.requests || []).flatMap(managersOf))].sort();
-      document.getElementById("calManager").innerHTML = `<option value="">담당자 전체</option>` + names.map(n => `<option${n === calManager ? " selected" : ""}>${esc(n)}</option>`).join("") + `<option value="-"${calManager === "-" ? " selected" : ""}>미배정</option>`;
+      document.getElementById("calManager").innerHTML = `<option value="">${edit ? "편집자" : "담당자"} 전체</option>` + names.map(n => `<option${n === calManager ? " selected" : ""}>${esc(n)}</option>`).join("") + `<option value="-"${calManager === "-" ? " selected" : ""}>미배정</option>`;
       const depts = {};
       (gData.requests || []).forEach(r => { if (r.dept !== "-") depts[r.dept] = deptClassOf(r.dept).cls; });
       document.getElementById("deptLegend").innerHTML = Object.keys(depts).sort().map(d => `<span><i class="${depts[d]}"></i>${esc(d)}</span>`).join("");
       renderDayPanel(); renderTodo(); renderChanges();
 
-      if (mgr) { renderManagerView(grid, y, m); return; }
+      if (mgr) { renderGantt(grid, y, m); return; }
       if (edit) { renderEditCalendar(grid, days); return; }
 
       const vacs = vacationBars(days), today = ymd(new Date());
@@ -2644,6 +2764,8 @@
       const live = (gData.requests || []).filter(r => { const d = [day(r.shootDate), due(r)].filter(Boolean).sort((a, b) => b - a)[0]; return !isPendingStatus(r.status) && !r.hidden && r.work !== "완료" && (!d || gap(d) >= -30); });
       const edit = live.filter(r => !isShootOnly(r) && r.work !== "보류"), byDue = (a, b) => (due(a) || 0) - (due(b) || 0);
       return [
+        ["반영할 수정 피드백", (gData.requests || []).filter(r => !/반려|취소/.test(r.status) && !r.hidden && openFeedback(r))],
+        ["촬영이 끝났는데 편집자 없음", edit.filter(r => { const s = day(r.shootDate); return s && gap(s) < 0 && !r.editor && (!due(r) || gap(due(r)) >= 0); }).sort(byDue)],
         ["3일 안에 마감", edit.filter(r => due(r) && gap(due(r)) >= 0 && gap(due(r)) <= 3).sort(byDue)],
         ["담당자 없음", live.filter(r => !managersOf(r).length && [day(r.shootDate), due(r)].every(d => !d || gap(d) >= 0))],
         ["예상 완료일 없음", edit.filter(r => !day(r.teamFinish) && (!due(r) || gap(due(r)) >= 0))],

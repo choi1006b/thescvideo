@@ -2159,7 +2159,7 @@
         ...(isTeam() ? [["제작 개수", countsText(r) || "미기재 (1개로 계산)"]] : []),
         ["촬영 일시", `${r.shootDate} (${r.timeSlot})`], ["촬영 장소", r.shootPlace], ["희망 마감", r.deadLine],
         ["영상팀 예상 완료", r.teamFinish], ["담당자", r.manager || "미배정"], ["접수 상태", plain(r.status)],
-        ["급건 슬롯", r.urgent || "-"], ["촬영 필요 여부", r.shootNeed || "-"], ["이메일", r.email || "-"]
+        ["급건 슬롯", r.urgent || "-"], ["촬영 필요 여부", r.shootNeed || "-"], ["이메일", isTeam() ? r.email : ""]
       ].map(([k, v]) => [k, String(v || "").replace(/(\d{1,2}:\d{2}):00/, "$1").replace(/ ?\(-\)$/, "")]).map(([k, v]) => [k, k === "영상팀 예상 완료" && !hasText(v) ? "미정" : v]).filter(([, v]) => hasText(v)).map(([k, v]) => `<div><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join("");
 
       // 레퍼런스: 전용 칸 + 기획 개요/스크립트 칸 안에 붙여넣은 링크도 함께 모음

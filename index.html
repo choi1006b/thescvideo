@@ -1469,17 +1469,18 @@
         if (!time || String(time).includes("일시")) return;
         tbody.innerHTML += `
           <tr>
-            <td style="font-family:'JetBrains Mono'; font-size: 12px;">${time}</td>
-            <td style="color:#1B6E4B; font-weight:600;">${cellVal(r.c[1])}</td>
-            <td style="color:#B3261E; font-weight:600;">${cellVal(r.c[2])}</td>
-            <td style="color:#B3261E;">${cellVal(r.c[3])}</td>
-            <td style="color:#004185;">${cellVal(r.c[4])}</td>
-            <td>${cellVal(r.c[5])}</td>
-            <td>${cellVal(r.c[6])}</td>
-            <td><span class="status-chip success">${cellVal(r.c[7]) || '승인 완료'}</span></td>
+            <td style="font-family:'JetBrains Mono'; font-size: 12px;">${esc(time)}</td>
+            <td style="color:#1B6E4B; font-weight:600;">${esc(cellVal(r.c[1]))}</td>
+            <td style="color:#B3261E; font-weight:600;">${esc(cellVal(r.c[2]))}</td>
+            <td style="color:#B3261E;">${esc(cellVal(r.c[3]))}</td>
+            <td style="color:#004185;">${esc(cellVal(r.c[4]))}</td>
+            <td>${esc(cellVal(r.c[5]))}</td>
+            <td>${esc(cellVal(r.c[6]))}</td>
+            <td><span class="status-chip success">${esc(cellVal(r.c[7]) || '승인 완료')}</span></td>
           </tr>
         `;
       });
+      if (!tbody.innerHTML) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:16px;">기록된 양도 내역이 없습니다.</td></tr>';
     };
 
     // ── 📝 신청내역 (에러 원인이던 status 체크 완전 정상화) ──
@@ -1902,8 +1903,7 @@
     }
 
     // ── ⏳ 지난 촬영 일정 판별 ──
-    // 촬영 희망 일시가 오늘보다 이전이면 '지난 일정'. (오늘 촬영 건은 계속 보임)
-    // 촬영 일시가 없는 편집 전용 건은 희망 마감일 기준, 둘 다 없으면 계속 보임.
+    // 촬영과 편집이 모두 끝날 날짜가 지나면 '지난 일정'. 반영할 피드백이 남아 있거나 날짜가 없으면 계속 보임
     let showPastRequests = false;
 
     function dateFromParts(p) { return p ? new Date(p.year, p.month - 1, p.day) : null; }
@@ -1911,11 +1911,12 @@
     function isPastRequest(r) {
       if (!r) return false;
       const today = new Date(); today.setHours(0, 0, 0, 0);
-      const shoot = dateFromParts(parseDateParts(r.shootDate));
-      if (shoot) return shoot < today;
-      const dl = dateFromParts(parseDateParts(r.deadLine));
-      if (dl) return dl < today;
-      return false;
+      if (openFeedback(r)) return false;
+      const day = v => { const d = dateFromParts(parseDateParts(v)); return d && d.getFullYear() > 2000 ? d : null; };
+      // 편집이 있는 의뢰는 촬영이 끝나도 예상 완료일(없으면 희망 마감일)까지 남겨 둠
+      const days = [day(r.shootDate)].concat(isShootOnly(r) ? [] : [day(r.teamFinish) || day(r.deadLine)]).filter(Boolean);
+      if (!days.length && day(r.deadLine)) days.push(day(r.deadLine));
+      return days.length > 0 && days.every(d => d < today);
     }
 
     // 촬영 일시가 없는 건 (편집 전용 등)
@@ -2112,7 +2113,7 @@
       const hiddenCount = pastCount + manualCount;
       const activeCount = gData.requests.length - hiddenCount;
       const info = document.getElementById("reqToolbarInfo");
-      if (info) info.innerHTML = `남은 일정 <strong>${activeCount}건</strong> · 숨긴 항목 <strong>${hiddenCount}건</strong> (지난 촬영 ${pastCount} · 직접 숨김 ${manualCount})${showPastRequests ? " 표시 중" : ""} · 누르면 상세 내용이 열립니다`;
+      if (info) info.innerHTML = `남은 일정 <strong>${activeCount}건</strong> · 숨긴 항목 <strong>${hiddenCount}건</strong> (지난 일정 ${pastCount} · 직접 숨김 ${manualCount})${showPastRequests ? " 표시 중" : ""} · 지난 의뢰도 이름으로 검색하면 나옵니다`;
       const tgl = document.getElementById("btnPastToggle");
       if (tgl) {
         tgl.classList.toggle("on", showPastRequests);
@@ -2188,6 +2189,8 @@
           <p class="form-hint">예상 종료일은 신청자에게 '영상팀 예상 완료'로 보입니다.</p>`, "저장", async () => {
           const start = fv("fStart"), finish = fv("fFinish"), editor = fv("fEditor").trim(), n = document.getElementById("fNotify");
           if (start && finish && start > finish) throw Error("편집 시작일이 예상 종료일보다 늦습니다.");
+          const shootDay = v(r.shootDate);
+          if (finish && shootDay && finish < shootDay && !confirm("예상 종료일이 촬영일보다 빠릅니다. 이대로 저장할까요?")) return false;
           const ok = await sendWebhook({ action: "editPlan", ...reqKey(r), editor, start, finish, notify: n && n.checked ? "1" : "0" }, "편집 일정을 저장했습니다.");
           if (ok) {
             const now = gData.requests[idx], dot = x => x ? x.replace(/-/g, ". ") : "";
@@ -2873,13 +2876,16 @@
     window.onRejGviz = function(res) {
       if (!res || !res.table) return;
       gData.rejections = [];
+      const cols = (res.table.cols || []).map(c => String((c && c.label) || "")), at = w => cols.findIndex(c => c.includes(w)), why = at("반려 사유");
+      const when = (r, w) => { const i = at(w), v = i < 0 ? "" : formatAnyDate(r.c[i]); return v && v !== "-" ? shortDate(v) : ""; };
       res.table.rows.forEach(r => {
         if (!r.c) return;
         const time = cellVal(r.c[0]);
         if (!time || String(time).includes("타임스탬프")) return;
         gData.rejections.push({
           timestamp: time, dept: cellVal(r.c[1]), applicant: cellVal(r.c[2]),
-          project: cellVal(r.c[3]), videoType: cellVal(r.c[4]), reason: cellVal(r.c[r.c.length - 1]) || "슬롯 소진 자동 반려"
+          project: cellVal(r.c[3]), videoType: cellVal(r.c[4]), reason: cellVal(r.c[why < 0 ? r.c.length - 1 : why]) || "사유가 적혀 있지 않습니다",
+          at: when(r, "타임스탬프"), shoot: when(r, "촬영 희망 일시"), due: when(r, "마감")
         });
       });
       const badge = document.getElementById("rejBadge");
@@ -2895,13 +2901,14 @@
         grid.innerHTML = '<div style="color:var(--accent-green); padding:30px;">현재 반려된 내역이 없습니다.</div>';
         return;
       }
-      gData.rejections.forEach(r => {
+      gData.rejections.slice().reverse().forEach(r => {
         grid.innerHTML += `
           <div class="ticket-card" style="border-color:rgba(239,68,68,0.4);">
             <div class="ticket-top"><span class="status-chip danger">반려</span></div>
-            <div class="ticket-proj">${r.project} (${r.dept})</div>
+            <div class="ticket-proj">${esc(r.project)}</div>
+            <div style="font-size:13px; color:var(--text-secondary); line-height:1.6; margin-bottom:8px;">${esc([r.dept, r.applicant].filter(Boolean).join(" "))}<br>${esc([r.at && "접수 " + r.at, r.shoot && "촬영 " + r.shoot, r.due && "마감 " + r.due].filter(Boolean).join(" · "))}</div>
             <div class="ticket-body" style="color:#B3261E;">
-              <div><strong>반려 원인:</strong> ${r.reason}</div>
+              <div><strong>반려 사유:</strong> ${esc(r.reason)}</div>
             </div>
           </div>
         `;

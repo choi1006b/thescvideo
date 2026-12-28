@@ -619,6 +619,26 @@
     .day-vac { color: #4B535D; white-space: normal; }
     .edit-bar { container-type: inline-size; } @container (max-width: 130px) { .bar-sub, .edit-bar .end-mark { display: none; } }
     @media (max-width: 768px) { .ev-sub:not(.ev-when), .day-vac { display: none; } .event-chip { padding: 2px 3px; } .ev-top { font-size: 12px; letter-spacing: -0.6px; -webkit-line-clamp: 3; } .ev-sub.ev-when { font-size: 12px; letter-spacing: -0.4px; line-height: 16px; height: 16px; white-space: normal; text-overflow: clip; } }
+    /* 휴가 막대 · 신호등 · 정리 */
+    .weekdays-grid, .days-grid:not(.edit-mode) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .days-grid:not(.edit-mode) .day-card { overflow: visible; min-width: 0; }
+    .vac-bar { position: relative; height: 21px; flex: none; margin: 2px -7px 2px -6px; } .vac-bar.on { background: #E4E7EB; opacity: 1 !important; } .vac-bar.first { margin-left: 0; border-radius: 4px 0 0 4px; } .vac-bar.last { margin-right: 0; border-radius: 0 4px 4px 0; } .vac-bar.first.last { border-radius: 4px; }
+    .vac-bar span { position: absolute; z-index: 1; left: 7px; top: 0; line-height: 21px; font-size: 12px; color: #343B44; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+    .day-number-row .traffic-dot, .traffic-legend .traffic-dot { font-size: 12px; font-weight: 700; line-height: 18px; padding: 0 8px; border-radius: 9px; white-space: nowrap; } .day-number-row .traffic-dot::before, .traffic-legend .traffic-dot::before { display: none; }
+    .traffic-dot.green { background: #1E7A4C !important; color: #fff !important; } .traffic-dot.yellow { background: #FFC533 !important; color: #3D2C00 !important; } .traffic-dot.red { background: #C62828 !important; color: #fff !important; }
+    .traffic-legend { margin: 0 0 10px; gap: 6px 8px; flex-wrap: wrap; padding: 0; font-size: 13px; } .traffic-legend > span:first-child { font-weight: 600; margin-right: 4px; }
+    .stat-top { background: #fff; border: 1px solid var(--border-subtle); border-radius: 6px; padding: 12px 16px; margin-bottom: 18px; }
+    .stat-top-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .stat-top-bar h2 { font-size: 16px; margin: 0; } .stat-top-bar .form-control { width: auto; }
+    .stat-top.folded .stat-fold { display: none; } #statsBody { min-height: 226px; }
+    .stat-top .viz-metrics { margin-top: 8px; } .stat-top .viz { border: 0; padding: 4px 0 0; } .stat-top .viz h3 { font-size: 13px; } .stat-top .viz-cols { height: 128px; } .stat-top .viz-row { padding: 3px 0; } .stat-top .viz-row i { height: 13px; } .stat-top .viz-pair { gap: 28px; }
+    .stat-more summary { cursor: pointer; font-size: 13px; font-weight: 600; padding: 8px 0 2px; } .stat-more .stat-card { padding: 0; border: 0; }
+    .bulk-list { max-height: 46vh; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: 4px; } .bulk-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; cursor: pointer; font-size: 13.5px; border-bottom: 1px solid #EEF0F2; } .bulk-row input { width: 18px; height: 18px; flex: none; margin: 1px 0 0; } .bulk-row span span { display: block; font-size: 12px; color: var(--text-muted); } .bulk-all { border: 0; font-weight: 600; }
+    @media (max-width: 768px) {
+      .day-number-row { flex-wrap: wrap; } .day-number-row .traffic-dot { flex: 1 0 100%; text-align: center; padding: 0; line-height: 16px; border-radius: 3px; }
+      .vac-bar { height: 18px; margin: 2px -3px 2px -2px; } .vac-bar span { line-height: 18px; left: 2px; letter-spacing: -0.4px; } .vac-bar.one em { display: none; }
+      .stat-top { padding: 12px; } .stat-top .viz-pair > .viz:nth-child(2) { display: none; } .stat-top .viz-metrics { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .stat-top .viz-metrics button { flex: none; min-height: 36px; }
+    }
+    .vac-bar em { font-style: normal; }
     /* 편의성 */
     .cal-nav button.cal-range { font-size: 13px; margin-left: 4px; width: auto; white-space: nowrap; } .toast { bottom: 88px; } .todo-list { max-height: 260px; overflow-y: auto; }
     .todo-group { border-top: 1px solid #E3E6EA; } .todo-group:first-of-type { border-top: 0; } .todo-group summary { cursor: pointer; padding: 8px 0; font-size: 13.5px; font-weight: 600; } .todo-group summary b { color: var(--accent-red); margin-left: 6px; } .todo-group .day-item { padding: 5px 0 5px 14px; } .todo-group .day-item span { display: block; font-size: 12px; color: var(--text-muted); }
@@ -663,7 +683,7 @@
       <div class="sync-meta" id="clock">동기화 대기 중...</div>
       <button class="btn-action sheet-lock team-only" onclick="openLockedSheet()">스프레드시트 원본</button>
       <button class="btn-action transfer" onclick="openTransferModal()">슬롯 양도 신청</button>
-      <button class="btn-action sec" onclick="loadAllSheets()">동기화</button>
+      <button class="btn-action sec" onclick="loadAllSheets(); loadStats()">동기화</button>
       <a href="https://docs.google.com/forms/d/e/1FAIpQLSf9mSJ7LtT_stOu75YNLZWoUO_hef5_7284AUJ7BVMO_PgYzA/viewform?usp=header" target="_blank" class="btn-action pri">의뢰서 작성</a>
       <button class="btn-action sec" id="btnTeam" onclick="toggleTeam()">영상팀 로그인</button>
     </div>
@@ -692,11 +712,23 @@
     <button class="tab-item" onclick="switchTab('portfolio')">영상팀 포트폴리오</button>
     <button class="tab-item" onclick="switchTab('crawledtrend')">실시간 트렌드 <span class="pill-count" id="trendBadge">0</span></button>
     <button class="tab-item" onclick="switchTab('aiplanner')">AI 기획 구성안 제작</button>
-    <button class="tab-item" onclick="openStatsTab()" data-tab="stats">월간·연간 정리 </button>
   </nav>
 
   <!-- ── TAB 1: 📅 스케쥴 캘린더 ── -->
   <section class="view-content active" id="view-calendar">
+    <div class="stat-top" id="statTop">
+      <div class="stat-top-bar">
+        <h2>월간·연간 정리</h2>
+        <div class="month-pill-selector stat-fold">
+          <button class="month-pill-btn active" id="btnStatMonth" onclick="setStatMode('month')">월간</button>
+          <button class="month-pill-btn" id="btnStatYear" onclick="setStatMode('year')">연간</button>
+        </div>
+        <select id="statPeriod" class="form-control stat-fold" onchange="renderStats()" aria-label="기간"></select>
+        <span class="cal-gap" style="flex:1;"></span>
+        <button class="link-btn" id="statFold" onclick="foldStats()">접기</button>
+      </div>
+      <div class="stat-fold"><div id="statsBody"></div></div>
+    </div>
     <div class="cal-layout">
       <div class="cal-main">
         <div class="cal-bar">
@@ -719,6 +751,7 @@
           <select id="calManager" class="form-control" onchange="calManager = this.value; renderCalendar()" aria-label="담당자"></select>
           <button class="btn-action pri team-only" onclick="openAddForm()">일정 추가</button>
         </div>
+        <div class="traffic-legend" id="trafficLegend"><span>하루 촬영</span><span class="traffic-dot green">가능</span><span>0건</span><span class="traffic-dot yellow">조율</span><span>1~2건</span><span class="traffic-dot red">마감</span><span>3건 이상</span></div>
         <div class="calendar-container">
           <div class="weekdays-grid" id="calWeekdays">
             <div class="weekday-label sun">일</div><div class="weekday-label">월</div><div class="weekday-label">화</div><div class="weekday-label">수</div>
@@ -726,9 +759,7 @@
           </div>
           <div class="days-grid" id="calDaysGrid"></div>
         </div>
-        <div class="cal-foot"><div class="dept-legend" id="deptLegend"></div><div class="traffic-legend" id="trafficLegend">
-          <span>하루 촬영</span><span class="traffic-dot green">0건 가능</span><span class="traffic-dot yellow">1~2건 조율</span><span class="traffic-dot red">3건 이상 마감</span>
-        </div></div>
+        <div class="cal-foot"><div class="dept-legend" id="deptLegend"></div></div>
         <p class="cal-mode-desc" id="calModeDesc"></p>
       </div>
       <aside class="cal-side">
@@ -860,21 +891,6 @@
   </section>
 
   <!-- ── TAB 8: 📊 월간·연간 정리 (영상팀 전용) ── -->
-  <section class="view-content" id="view-stats">
-    <div class="cal-header-bar">
-      <div class="month-pill-selector">
-        <button class="month-pill-btn active" id="btnStatMonth" onclick="setStatMode('month')">월간</button>
-        <button class="month-pill-btn" id="btnStatYear" onclick="setStatMode('year')">연간</button>
-      </div>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <select id="statPeriod" class="form-control" style="width:auto;" onchange="renderStats()"></select>
-        <button class="btn-action sec" onclick="loadStats()">새로 고침</button>
-        <button class="btn-action sec" onclick="lockTeam()">잠그기</button>
-      </div>
-    </div>
-    <div id="statsBody"></div>
-    <div style="font-size: 12px; color:var(--text-secondary); margin-top:10px;">기준: 접수일 · 반려/취소 제외 · 촬영은 출장 1회 = 1 · 숏폼/롱폼은 신청서 제작 개수 합계(빈칸은 1개)</div>
-  </section>
 
   <!-- ── TAB 7: ✨ AI 기획 구성안 제작 ── -->
   <section class="view-content" id="view-aiplanner">
@@ -1702,11 +1718,12 @@
     }
 
     // ── 🔒 수락 (영상팀 로그인 필요) ──
+    const mailNote = r => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(r.email || "").trim()) ? `결과가 신청자 메일(${esc(r.email.trim())})로 갑니다.` : "의뢰서에 이메일이 없어 신청자에게 메일이 가지 않습니다.";
     function acceptRequest(reqIndex) {
       const r = gData.requests[reqIndex];
       if (!r) return;
       ensureTeam(() => openForm(`${displayName(r)} 수락`,
-        `<p class="form-text">${esc(whenText(r))}</p>`, "수락", async () => {
+        `<p class="form-text">${esc(whenText(r))}</p><p class="side-note">${mailNote(r)}</p>`, "수락", async () => {
           return sendWebhook({ action: "updateStatus", ...reqKey(r), status: "✅ 정상 접수" }, "수락했습니다. 캘린더에 표시됩니다.");
         }));
     }
@@ -1716,7 +1733,7 @@
       const r = gData.requests[reqIndex];
       if (!r) return;
       ensureTeam(() => openForm(`${displayName(r)} 반려`,
-        `<label class="edit-label" for="fReason">반려 사유</label><textarea id="fReason" class="form-control" rows="3">일정 조율 불가</textarea>`, "반려", async () => {
+        `<label class="edit-label" for="fReason">반려 사유</label><textarea id="fReason" class="form-control" rows="3">일정 조율 불가</textarea><p class="side-note">${mailNote(r).replace("결과가", "결과와 사유가")}</p>`, "반려", async () => {
           return sendWebhook({ action: "rejectRequest", ...reqKey(r), reason: fv("fReason") || "일정 조율 불가" }, "반려했습니다.");
         }));
     }
@@ -2478,6 +2495,32 @@
       const k = ymd(d), t = ymd(new Date());
       return "day-card" + (item.isCurrentMonth ? "" : " other-month") + (k < t ? " past" : "") + (k === t ? " today" : "") + (k === selectedDay ? " selected" : "") + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : "");
     }
+    function vacationBars(days) {
+      const at = it => new Date(it.year, it.month - 1, it.day), gap = (a, b) => Math.round((b - a) / 86400000), all = [], out = {};
+      (gData.vacations || []).slice().sort((a, b) => a.start - b.start).forEach(v => {
+        const kind = v.kind || "휴가", p = all.find(o => o.name === v.name && o.kind === kind && gap(o.end, v.start) <= 1);
+        if (p) { if (v.end > p.end) p.end = v.end; } else all.push({ name: v.name, kind, start: v.start, end: v.end });
+      });
+      for (let w = 0; w < days.length; w += 7) {
+        const wk = days.slice(w, w + 7).map(at), lanes = [];
+        all.filter(v => v.start <= wk[6] && v.end >= wk[0]).forEach(v => {
+          const from = Math.max(0, gap(wk[0], v.start)), to = Math.min(6, gap(wk[0], v.end));
+          let n = lanes.findIndex(l => l.every(x => x.to < from || x.from > to));
+          if (n < 0) n = lanes.push([]) - 1;
+          lanes[n].push({ v, from, to });
+        });
+        wk.forEach((d, i) => {
+          const cells = lanes.map(l => l.find(x => x.from <= i && x.to >= i));
+          while (cells.length && !cells[cells.length - 1]) cells.pop();
+          out[ymd(d)] = cells.map(x => {
+            if (!x) return '<div class="vac-bar"></div>';
+            const first = gap(x.v.start, d) === 0, last = gap(d, x.v.end) === 0, len = x.to - x.from + 1;
+            return `<div class="vac-bar on${first ? " first" : ""}${last ? " last" : ""}${len === 1 ? " one" : ""}" title="${esc(x.v.name + " " + x.v.kind)}">${i === x.from ? `<span style="max-width:calc(${len * 100}% - 10px)">${esc(x.v.name)}<em> ${esc(x.v.kind)}</em></span>` : ""}</div>`;
+          }).join("");
+        });
+      }
+      return out;
+    }
     function vacationsOn(d) { return (gData.vacations || []).filter(v => v.start <= d && v.end >= d); }
 
     function renderCalendar() {
@@ -2503,19 +2546,19 @@
       if (mgr) { renderManagerView(grid, y, m); return; }
       if (edit) { renderEditCalendar(grid, days); return; }
 
+      const vacs = vacationBars(days), today = ymd(new Date());
       days.forEach(item => {
         const d = new Date(item.year, item.month - 1, item.day), events = getCalendarEvents(item), n = events.length;
         const cell = document.createElement("div");
         cell.className = dayClass(item, d);
         cell.dataset.date = ymd(d);
         cell.onclick = () => selectDay(cell.dataset.date);
-        cell.innerHTML = `<div class="day-number-row"><span class="day-number">${calRoll && item.day === 1 ? item.month + "/1" : item.day}</span>${item.isCurrentMonth ? `<span class="traffic-dot ${n >= 3 ? "red" : n ? "yellow" : "green"}"></span>` : ""}</div>`
+        cell.innerHTML = `<div class="day-number-row"><span class="day-number">${calRoll && item.day === 1 ? item.month + "/1" : item.day}</span>${ymd(d) >= today ? `<span class="traffic-dot ${n >= 3 ? "red" : n ? "yellow" : "green"}">${n >= 3 ? "마감" : n ? "조율" : "가능"}</span>` : ""}</div>` + vacs[ymd(d)]
           + events.map(r => {
             const t = timeOf(r), sub = [t, r.manager].filter(Boolean).join(" ");
             return `<div class="event-chip ${deptClassOf(r.dept).cls}${isUrgent(r) ? " is-urgent" : ""}" data-idx="${r.idx}" draggable="${isTeam()}" onclick="event.stopPropagation(); openDetailModal(${r.idx})" title="${esc([displayName(r), r.dept, whenText(r), "담당 " + (r.manager || "미배정")].join("\n"))}">
               <span class="ev-top">${isUrgent(r) ? "<b>급건</b> " : ""}${esc(displayName(r))}</span>${sub ? `<span class="ev-sub ev-when">${esc(sub)}</span>` : ""}${summaryOf(r) ? `<span class="ev-sub">${esc(summaryOf(r))}</span>` : ""}</div>`;
-          }).join("")
-          + vacationsOn(d).map(v => `<div class="day-vac">${esc(v.name)} ${esc(v.kind || "휴가")}</div>`).join("");
+          }).join("");
         grid.appendChild(cell);
       });
     }
@@ -2552,10 +2595,19 @@
         ["마감이 지났는데 완료 표시 없음", edit.filter(r => due(r) && gap(due(r)) < 0).sort((a, b) => byDue(b, a))]
       ].filter(g => g[1].length);
     }
+    function openBulkDone() {
+      const g = todoGroups().find(x => x[0].startsWith("마감이 지났")), rs = g ? g[1] : [];
+      if (!isTeam() || !rs.length) return;
+      openForm("끝난 의뢰를 완료로 바꾸기", `<label class="bulk-row bulk-all"><input type="checkbox" onchange="document.querySelectorAll('.bulk-pick').forEach(c => { c.checked = this.checked; })">전체 선택</label><div class="bulk-list">${rs.map(r => `<label class="bulk-row"><input type="checkbox" class="bulk-pick" value="${r.idx}"><span>${esc(displayName(r))}<span>${esc([whenText(r), "담당 " + (r.manager || "없음")].join(" · "))}</span></span></label>`).join("")}</div>`, "완료로 바꾸기", async () => {
+        const pick = [...document.querySelectorAll(".bulk-pick:checked")].map(c => rs.find(r => r.idx === +c.value));
+        if (!pick.length) throw Error("완료로 바꿀 의뢰를 골라 주세요.");
+        return sendWebhook({ action: "bulkWork", work: "완료", items: JSON.stringify(pick.map(reqKey)) }, `${pick.length}건을 완료로 바꿨습니다.`);
+      });
+    }
     function renderTodo() {
       const box = document.getElementById("todoBox"), list = isTeam() ? todoGroups() : [], was = [...box.querySelectorAll("details[open]")].map(d => d.dataset.k);
       box.style.display = list.length ? "" : "none";
-      box.innerHTML = "<h3>챙길 의뢰</h3>" + list.map(([k, rs]) => `<details class="todo-group" data-k="${k}"${was.includes(k) ? " open" : ""}><summary>${k}<b>${rs.length}건</b></summary><div class="todo-list">${rs.map(r => `<button class="day-item" onclick="openDetailModal(${r.idx})"><div><strong>${esc(displayName(r))}</strong><span>${esc([whenText(r), "담당 " + (r.manager || "없음")].join(" · "))}</span></div></button>`).join("")}</div></details>`).join("") + '<p class="side-note">끝난 의뢰는 진행 상황을 완료로 바꾸면 여기서 빠집니다.</p>';
+      box.innerHTML = "<h3>챙길 의뢰</h3>" + list.map(([k, rs]) => `<details class="todo-group" data-k="${k}"${was.includes(k) ? " open" : ""}><summary>${k}<b>${rs.length}건</b></summary><div class="todo-list">${rs.map(r => `<button class="day-item" onclick="openDetailModal(${r.idx})"><div><strong>${esc(displayName(r))}</strong><span>${esc([whenText(r), "담당 " + (r.manager || "없음")].join(" · "))}</span></div></button>`).join("")}</div>${k.startsWith("마감이 지났") ? '<button class="btn-action sec" style="margin:4px 0 10px;" onclick="openBulkDone()">골라서 완료로 바꾸기</button>' : ""}</details>`).join("") + '<p class="side-note">끝난 의뢰는 진행 상황을 완료로 바꾸면 여기서 빠집니다.</p>';
     }
 
     // ── 오른쪽 칸: 최근 2주 안에 바뀐 일정 (비고에 자동으로 남는 수정 기록에서 읽음) ──
@@ -3522,22 +3574,25 @@
       while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; }
       document.getElementById("editTeamFinish").value = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}`;
     }
-    function lockTeam() { statData = null; setTeam(""); switchTab("calendar"); }
+    function lockTeam() { setTeam(""); }
 
-    function openStatsTab() {
-      ensureTeam(() => { switchTab("stats"); if (statData) renderStats(); else loadStats(); });
+    // 접어 두면 이 브라우저에서는 계속 접힌 채로 열림
+    function foldStats(v) {
+      const box = document.getElementById("statTop"), on = v === undefined ? !box.classList.contains("folded") : v;
+      box.classList.toggle("folded", on);
+      document.getElementById("statFold").innerText = on ? "펼치기" : "접기";
+      try { localStorage.setItem("statFold", on ? "1" : ""); } catch (e) {}
     }
     async function loadStats() {
       const body = document.getElementById("statsBody");
-      body.innerHTML = '<div style="padding:30px; color:var(--text-secondary);">집계를 불러오는 중입니다...</div>';
+      if (!statData) body.innerHTML = '<div style="padding:30px 0; color:var(--text-secondary);">집계를 불러오는 중입니다...</div>';
       let json;
       try {
-        const res = await fetch(WEB_APP_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "getStats", pin: teamPin }) });
+        const res = await fetch(WEB_APP_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "getStats" }) });
         json = await res.json();
-      } catch (e) { json = { error: "서버에 연결하지 못했습니다. 잠시 후 [새로 고침]을 눌러 주세요." }; }
+      } catch (e) { json = { error: "서버에 연결하지 못했습니다. 잠시 후 [동기화]를 눌러 주세요." }; }
       if (json.result !== "success") {
-        if (json.code === "PIN") { lockTeam(); toast(json.error, true); return; }
-        const old = /알 수 없는 요청/.test(json.error || "");
+        const old = json.code === "PIN" || /알 수 없는 요청/.test(json.error || "");
         body.innerHTML = `<div style="padding:30px; color:#B3261E;">${old ? "서버(Apps Script)를 새 버전으로 배포해야 볼 수 있습니다." : esc(json.error || "집계를 불러오지 못했습니다.")}</div>`;
         return;
       }
@@ -3597,7 +3652,8 @@
         depts[d] = depts[d] ? depts[d].map((n, i) => n + v[i]) : v.slice();
       }));
       const rows = Object.entries(depts).sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0]));
-      let html = statCharts(cur, rows, label) + statTable("부서", rows, `${label(cur)} 합계`);
+      const more = document.querySelector(".stat-more");
+      let html = statCharts(cur, rows, label) + `<details class="stat-more"${more && more.open ? " open" : ""}><summary>부서별 표로 보기</summary>` + statTable("부서", rows, `${label(cur)} 합계`);
       if (statMode === "year") {
         const zero = statData.keys.map(() => 0);
         const byMonth = Array.from({ length: 12 }, (_, i) => {
@@ -3606,10 +3662,24 @@
         });
         html += statTable("월", byMonth, "연간 합계");
       }
-      body.innerHTML = html;
+      body.innerHTML = html + '<p class="side-note">기준: 접수일 · 반려/취소 제외 · 촬영은 출장 1회 = 1 · 숏폼/롱폼은 신청서 제작 개수 합계(빈칸은 1개)</p></details>';
     }
 
+    // ── 메일의 '의뢰 보기'로 들어오면 그 의뢰를 바로 엶 ──
+    let linkedReq = new URLSearchParams(location.search).get("r");
+    function openLinked() {
+      if (!linkedReq || !(gData.requests || []).length) return;
+      const [ts, row] = linkedReq.split("-"), hit = gData.requests.filter(r => String(r.tsKey || "").replace(/\D/g, "") === ts);
+      linkedReq = null;
+      history.replaceState(null, "", location.pathname);
+      const r = hit.find(x => String(x.row) === row) || hit[0];
+      if (r) openDetailModal(r.idx); else toast("메일의 의뢰를 찾을 수 없습니다. 반려되었거나 지워진 의뢰일 수 있습니다.", true);
+    }
+    { const base = window.onReqGviz; window.onReqGviz = res => { base(res); openLinked(); }; }
+
     // ── 실행 초기화 ──
+    try { if (localStorage.getItem("statFold")) foldStats(true); } catch (e) {}
+    loadStats();
     applyTeam();
     renderCalendar();
     renderPortfolioGrids();

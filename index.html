@@ -647,6 +647,10 @@
     .fb-item { padding: 9px 0; border-top: 1px solid var(--border-subtle); font-size: 13.5px; line-height: 1.6; } .fb-item:first-child { border-top: 0; padding-top: 2px; } .fb-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-muted); } .fb-head b { color: var(--text-primary); } .fb-head em { font-style: normal; color: var(--accent-green); font-weight: 600; } .fb-head button { margin-left: auto; } .fb-text { white-space: pre-wrap; word-break: break-word; } .fb-text a { color: #004185; text-decoration: underline; } .fb-item.done .fb-text { color: var(--text-muted); }
     .fb-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; } .fb-form textarea { grid-column: 1 / -1; min-height: 72px; resize: vertical; }
     @media (max-width: 768px) { .gantt.by-project .g-row { grid-template-columns: 138px repeat(var(--n), minmax(22px, 1fr)); min-width: 820px; } }
+    /* 고른 날: 막대에 끊기지 않게 테두리 대신 윗줄과 바탕색 */
+    .day-card.selected { box-shadow: inset 0 3px 0 var(--sc-blue) !important; background: #EEF4FA !important; }
+    .edit-bar .bar-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; } .edit-bar .bar-sub { flex: 0 1000000 auto; min-width: 0; line-height: 1.4; } .edit-bar .end-mark { flex: none; }
+    .week-row .edit-bar.cont-left { margin-left: 0; } .week-row .edit-bar.cont-right { margin-right: 0; }
     /* 편의성 */
     .cal-nav button.cal-range { font-size: 13px; margin-left: 4px; width: auto; white-space: nowrap; } .toast { bottom: 88px; } .todo-list { max-height: 260px; overflow-y: auto; }
     .todo-group { border-top: 1px solid #E3E6EA; } .todo-group:first-of-type { border-top: 0; } .todo-group summary { cursor: pointer; padding: 8px 0; font-size: 13.5px; font-weight: 600; } .todo-group summary b { color: var(--accent-red); margin-left: 6px; } .todo-group .day-item { padding: 5px 0 5px 14px; } .todo-group .day-item span { display: block; font-size: 12px; color: var(--text-muted); }
@@ -2462,13 +2466,13 @@
         .map(r => { const es = getEditSchedule(r); return es && es.end.getFullYear() > 2000 ? Object.assign({ r }, es) : null; }).filter(Boolean);
     }
     function barHtml(it, contL, contR) {
-      if (editView === "project" && calendarMode === "edit") return `${contL ? "‹ " : ""}${fmtMD(it.start)} ~ ${fmtMD(it.end)}${contR ? "" : `<span class="end-mark">${it.kind === "finish" ? "완료" : "마감"}</span>`}`;
+      if (editView === "project" && calendarMode === "edit") return `${contL ? "‹ " : ""}${fmtMD(it.start)} ~ ${fmtMD(it.end)}<span class="end-mark">${contR ? "›" : it.kind === "finish" ? "완료" : "마감"}</span>`;
       const r = it.r, extra = [isTeam() ? r.work : "", summaryOf(r), editView === "manager" ? "" : editorsOf(r).join(", ")].filter(Boolean).join(" · ");
-      return `${contL ? "‹ " : ""}${isUrgent(r) ? "<b>급건</b> " : ""}${/수정 작업/.test(r.videoType) ? "<b>수정</b> " : ""}${esc(displayName(r))}${extra ? `<span class="bar-sub">${esc(extra)}</span>` : ""}${contR ? "" : `<span class="end-mark">${it.kind === "finish" ? "완료" : "마감"}</span>`}`;
+      return `${contL ? "‹ " : ""}${isUrgent(r) ? "<b>급건</b> " : ""}${/수정 작업/.test(r.videoType) ? "<b>수정</b> " : ""}<span class="bar-name">${esc(displayName(r))}</span>${extra ? `<span class="bar-sub">${esc(extra)}</span>` : ""}<span class="end-mark">${contR ? "›" : it.kind === "finish" ? "완료" : "마감"}</span>`;
     }
     function makeBar(it, contL, contR) {
       const r = it.r, bar = document.createElement("div"), today = new Date(); today.setHours(0, 0, 0, 0);
-      bar.className = `edit-bar ${deptClassOf(r.dept).cls}${isUrgent(r) ? " is-urgent" : ""}${it.end < today ? " is-past" : ""}`;
+      bar.className = `edit-bar ${deptClassOf(r.dept).cls}${isUrgent(r) ? " is-urgent" : ""}${it.end < today ? " is-past" : ""}${contL ? " cont-left" : ""}${contR ? " cont-right" : ""}`;
       bar.title = `${displayName(r)}\n${r.dept} · 편집 ${editorText(r)}\n${fmtMD(it.start)} ~ ${fmtMD(it.end)} (${it.kind === "finish" ? "영상팀 예상 완료일" : "희망 마감일"})${isTeam() ? "\n끌어서 놓으면 예상 완료일이 바뀝니다" : ""}`;
       bar.innerHTML = barHtml(it, contL, contR);
       bar.dataset.idx = r.idx; bar.draggable = isTeam();

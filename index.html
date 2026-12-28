@@ -1190,8 +1190,10 @@
         <input type="text" id="editFileUrl" class="form-control" placeholder="https://drive.google.com/...">
         <div id="editCurrentFileStatus" style="font-size: 12px; margin-top:4px;"></div>
       </div>
-      <div style="font-size: 12px; color:#7A4F00; background:rgba(245,158,11,0.07); border:1px solid rgba(245,158,11,0.3); border-radius:6px; padding:8px 10px; margin-bottom:10px; line-height:1.5;">
-        파일을 새로 첨부할 때는 의뢰서를 다시 쓰지 말고(중복 생성됨), <strong>접수 확인 메일 맨 아래 [응답 수정]</strong>으로 첨부해 주세요.
+      <div style="margin-bottom:14px;">
+        <label class="edit-label" for="editFiles">구성안·자료 파일 올리기 <span style="opacity:0.7;">(여러 개 가능, 한 개 20MB까지)</span></label>
+        <input type="file" id="editFiles" class="form-control" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.hwp,.hwpx,.txt,.jpg,.jpeg,.png,.webp,.heic">
+        <div class="form-hint" style="margin-top:4px;">의뢰서를 다시 쓰지 않아도 이 의뢰에 바로 붙습니다. 수정본을 올리면 맨 앞에 놓이고 이전 파일도 남습니다. 올린 파일은 링크를 아는 사람이면 볼 수 있습니다.</div>
       </div>
 
       <div class="edit-group-title team-only">비고 · 메모</div>
@@ -1747,6 +1749,7 @@
         : `<span style="color:var(--text-muted);">현재 등록된 기획안 파일이 없습니다.</span>`;
 
       document.getElementById("editDays").value = "";
+      document.getElementById("editFiles").value = "";
       document.getElementById("editModal").classList.add("active");
     }
 
@@ -1763,15 +1766,20 @@
         if (v !== editOriginal[key]) changes[key] = v;
       });
       const keys = Object.keys(changes);
-      if (keys.length === 0) { toast("바뀐 내용이 없습니다.", true); return; }
+      const files = [...document.getElementById("editFiles").files];
+      if (keys.length === 0 && !files.length) { toast("바뀐 내용이 없습니다.", true); return; }
+      const badFile = files.find(f => f.size > 20 * 1048576 || !f.size || !/\.(pdf|docx?|pptx?|xlsx?|hwpx?|txt|jpe?g|png|webp|heic)$/i.test(f.name));
+      if (badFile) { toast(badFile.size > 20 * 1048576 ? `20MB보다 큰 파일은 링크로 넣어 주세요: ${badFile.name}` : `올릴 수 없는 파일입니다: ${badFile.name}`, true); return; }
 
       const LABELS = { longCount: "롱폼 개수", shortCount: "숏폼 개수", manager: "담당자", teamFinish: "예상 완료일", shootDate: "촬영 일시", deadLine: "희망 마감일", shootPlace: "촬영 장소", refLink: "레퍼런스 링크", fileUpload: "기획안 파일", memo: "비고" };
       const willReview = !isTeam() && (("shootDate" in changes) || ("shootPlace" in changes));
       const cleared = keys.filter(k => changes[k] === "");
       if (cleared.length && !confirm(`다음 칸을 비웁니다: ${cleared.map(k => LABELS[k]).join(", ")}\n계속할까요?`)) return;
 
+      const target = { row: document.getElementById("editRowNumber").value, project: document.getElementById("editProjectRaw").value, applicant: document.getElementById("editApplicantRaw").value, ts: document.getElementById("editTsRaw").value };
       closeEditModal();
-      await sendWebhook({
+      if (keys.length === 0) return uploadFiles(files, target);
+      const saved = await sendWebhook({
         action: "editRequest",
         row: document.getElementById("editRowNumber").value,
         project: document.getElementById("editProjectRaw").value,
@@ -1779,7 +1787,32 @@
         ts: document.getElementById("editTsRaw").value,
         changes: JSON.stringify(changes)
       }, `시트에 반영되었습니다: ${keys.map(k => LABELS[k]).join(", ")}` + (willReview ? " (영상팀이 다시 확인합니다)" : ""));
+      if (!files.length) return;
+      if (saved) return uploadFiles(files, target);
+      toast("내용이 저장되지 않아 파일도 올리지 않았습니다. 다시 시도해 주세요.", true);
     }
+
+    // 📎 파일을 하나씩 서버로 보내 의뢰에 붙임
+    async function uploadFiles(files, target) {
+      const done = [], failed = [], closed = [];
+      uploading = true;
+      for (const [i, f] of files.entries()) {
+        toast(`파일 올리는 중 (${i + 1}/${files.length}) ${f.name}`);
+        try {
+          const data = await new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(",")[1] || ""); rd.onerror = () => no(new Error("파일을 읽지 못했습니다")); rd.readAsDataURL(f); });
+          const res = await fetch(WEB_APP_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "uploadFile", ...target, name: f.name, data, notify: isTeam() ? "" : "1" }) });
+          const json = await res.json();
+          if (json.result !== "success") throw new Error(json.error || "알 수 없는 오류");
+          done.push(f.name); if (json.shared === false) closed.push(f.name);
+        } catch (e) { failed.push(`${f.name} (${e.message})`); }
+      }
+      uploading = false;
+      if (failed.length) toast(`올리지 못한 파일: ${failed.join(", ")}${done.length ? ` / 올린 파일 ${done.length}개` : ""}`, true);
+      else toast(`파일 ${done.length}개를 의뢰에 붙였습니다.${closed.length ? " 단, 공유 설정이 안 돼 다른 사람은 못 열 수 있습니다." : ""}`, !!closed.length);
+      loadAllSheets();
+    }
+    let uploading = false;
+    window.addEventListener("beforeunload", e => { if (uploading) e.preventDefault(); });
 
     // 💡 [중복 삭제 버그 완전 해결] 단일 스크립트 호출로 중복 실행 원천 차단
     // 시트 반영 요청 → 서버(Apps Script)의 실제 처리 결과를 받은 뒤에 성공/실패 알림
@@ -2109,7 +2142,7 @@
         </div>` : ""}
         <div class="detail-actions">
           <button class="btn-action pri" onclick="switchDetailTab('plan')">구성안 만들기</button>
-          <button class="btn-action sec" onclick="closeDetailModal(); openEditModal(${idx})">정보 수정</button>
+          <button class="btn-action sec" onclick="closeDetailModal(); openEditModal(${idx})">정보 수정 · 파일 올리기</button>
           ${hasNoShootDate(r) ? "" : `<button class="btn-action sec team-only" onclick="openMoveForm(${idx}, 'shoot')">촬영 날짜 옮기기</button>`}
           ${isShootOnly(r) ? "" : `<button class="btn-action sec team-only" onclick="openMoveForm(${idx}, 'edit')">예상 완료일 바꾸기</button>`}
           <button class="btn-action sec team-only" onclick="openAddForm('', gData.requests[${idx}].project, gData.requests[${idx}].dept)">수정 작업 추가</button>

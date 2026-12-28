@@ -1923,7 +1923,7 @@
         });
         const json = await res.json();
         ok = json && json.result === "success";
-        if (!ok && json && json.code === "PIN") lockTeam();
+        if (!ok && json && json.code === "PIN") dropTeam(json);
         if (!ok) errMsg = (json && json.error) || "알 수 없는 오류";
       } catch (e) {
         errMsg = "서버에 연결하지 못했습니다 (" + String(e) + ")";
@@ -3706,6 +3706,41 @@
     //    PIN 확인과 집계는 서버(Apps Script)가 하고, 시트 '📊월별 정리' 탭·노션과 같은 기준을 씀
     let teamPin = "", teamOt = false, otData = null, statData = null, statMode = "month", statMetric = 0;
     try { teamPin = sessionStorage.getItem("teamPin") || ""; teamOt = !!teamPin && sessionStorage.getItem("teamOt") === "1"; } catch (e) {}
+    // 자동 로그인: 체크한 기기에만 저장하고, 30일 동안 안 쓰거나 로그아웃하면 지움
+    const KEEP_DAYS = 30;
+    let keptLogin = false;
+    function saveKept(pin, ot) {
+      try { pin ? localStorage.setItem("teamKeep", JSON.stringify({ pin, ot: !!ot, t: Date.now() })) : localStorage.removeItem("teamKeep"); } catch (e) {}
+    }
+    try {
+      const k = JSON.parse(localStorage.getItem("teamKeep") || "null");
+      if (k && k.pin && Date.now() - k.t < KEEP_DAYS * 864e5) {
+        if (!teamPin) { teamPin = k.pin; teamOt = !!k.ot; keptLogin = true; }
+        if (teamPin === k.pin) saveKept(k.pin, k.ot);
+      } else if (k) saveKept("");
+    } catch (e) { saveKept(""); }
+    // 저장된 PIN 이 아직 맞는지 한 번 확인 (PIN 이 바뀌었으면 로그아웃)
+    async function checkKept() {
+      if (!keptLogin) return;
+      const pin = teamPin;
+      let json;
+      try { json = await postServer({ action: "teamLogin", pin }); } catch (e) { return; }
+      if (teamPin !== pin) return;
+      if (json.code === "PIN") { if (dropTeam(json)) toast("영상팀 비밀번호가 바뀌어 로그아웃되었습니다. 다시 로그인해 주세요.", true); }
+      else if (json.result === "success") {
+        saveKept(pin, json.overtime);
+        if (teamOt !== !!json.overtime) setTeam(pin, json.overtime);
+        else try { sessionStorage.setItem("teamPin", pin); if (teamOt) sessionStorage.setItem("teamOt", "1"); } catch (e) {}
+      }
+    }
+    // 서버가 PIN 을 거절함. 여러 번 틀려 잠긴 동안에는 로그인을 지우지 않음
+    function dropTeam(json) {
+      if (/잠겼/.test(json.error || "")) return false;
+      lockTeam();
+      return true;
+    }
+    // 다른 탭에서 로그아웃하면 이 탭도 로그아웃
+    window.addEventListener("storage", e => { if (e.key === "teamKeep" && !e.newValue && e.oldValue && teamPin) setTeam(""); });
     function isTeam() { return document.body.classList.contains("team"); }
     function setTeam(pin, ot) {
       teamPin = pin; teamOt = !!(pin && ot);   // ot: 추가근로까지 볼 수 있는 PIN
@@ -3732,13 +3767,14 @@
     // 영상팀 로그인: PIN 은 서버에서 확인하고, 이 탭을 닫을 때까지 유지
     function ensureTeam(next) {
       if (isTeam()) { next(); return; }
-      openForm("영상팀 로그인", '<label class="edit-label" for="fPin">PIN</label><input type="password" inputmode="numeric" autocomplete="off" id="fPin" class="form-control">', "로그인", async () => {
-        const pin = fv("fPin");
+      openForm("영상팀 로그인", '<label class="edit-label" for="fPin">PIN</label><input type="password" inputmode="numeric" autocomplete="off" id="fPin" class="form-control"><label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:14px; cursor:pointer;"><input type="checkbox" id="fKeep" style="width:18px; height:18px; margin:0;">이 기기에서 자동 로그인</label><div style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">여럿이 같이 쓰는 PC에서는 체크하지 마세요.</div>', "로그인", async () => {
+        const pin = fv("fPin"), keep = document.getElementById("fKeep").checked;
         if (!pin) throw Error("PIN을 입력해 주세요.");
         let json;
         try { json = await postServer({ action: "teamLogin", pin }); } catch (e) { throw Error("서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."); }
         if (json.result !== "success") throw Error(/알 수 없는 요청/.test(json.error || "") ? "서버(Apps Script)를 새 버전으로 배포해야 로그인할 수 있습니다." : json.error || "로그인하지 못했습니다.");
         setTeam(pin, json.overtime);
+        saveKept(keep ? pin : "", json.overtime);
         setTimeout(next, 0);
         return true;
       });
@@ -3858,7 +3894,7 @@
       while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; }
       document.getElementById("editTeamFinish").value = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}`;
     }
-    function lockTeam() { setTeam(""); }
+    function lockTeam() { saveKept(""); setTeam(""); }
 
     // ── 추가근로 (영상팀 전용 · 서버가 PIN 확인 뒤에만 보냄) ──
     function openOvertimeTab() {
@@ -3874,6 +3910,7 @@
       catch (e) { json = { error: "서버에 연결하지 못했습니다. 잠시 후 [새로 고침]을 눌러 주세요." }; }
       if (teamPin !== pin) return;   // 기다리는 사이 로그아웃함
       if (json.result !== "success") {
+        if (json.code === "PIN" && dropTeam(json)) { toast("비밀번호가 맞지 않아 로그아웃되었습니다. 다시 로그인해 주세요.", true); return; }
         otData = null;
         const msg = /알 수 없는 요청/.test(json.error || "") ? "서버(Apps Script)를 새 버전으로 배포해야 볼 수 있습니다." : json.error || "추가근로를 불러오지 못했습니다.";
         body.innerHTML = `<div style="padding:30px; color:#B3261E;">${esc(msg)}</div>`;
@@ -4029,7 +4066,7 @@
     { const base = window.onReqGviz; window.onReqGviz = res => { base(res); openLinked(); }; }
 
     // ── 실행 초기화 ──
-    applyTeam();
+    applyTeam(); checkKept();
     loadHolidays();
     renderCalendar();
     renderPortfolioGrids();

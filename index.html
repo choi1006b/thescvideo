@@ -1045,6 +1045,24 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
   .edit-mode .week-row .day-number-row .hol-name { line-height:13px; height:13px; }
   .edit-mode .week-row .day-card .day-number-row { gap:1px; }
 }
+
+.cal-side .sc-fold.side-box{padding:0 13px;border-radius:13px}
+.cal-side .sc-fold h3{margin:0;gap:6px;align-items:center;flex-wrap:wrap}
+.sc-fold h3 .link-btn{font-size:12px;white-space:nowrap}
+.sc-toggle,.sc-more{border:0;background:none;cursor:pointer;font:inherit;color:inherit}
+.sc-toggle{display:flex;align-items:center;gap:6px;flex:1;text-align:left;min-height:46px;padding:5px 0;font-size:14px;letter-spacing:-.025em;white-space:nowrap}
+.sc-toggle:hover,.sc-more:hover{color:#064bbe}
+.sc-toggle b{background:#eff4fa;color:#455b78;border-radius:7px;padding:2px 6px;font-size:12px;font-variant-numeric:tabular-nums}
+.sc-toggle .sc-alert{color:#b32d28;background:#fff0ed}
+.sc-toggle:after{content:"";width:6px;height:6px;border:solid #627895;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 4px 0 auto}
+.sc-toggle[aria-expanded=true]:after{transform:rotate(225deg);margin-top:4px}
+.sc-items{max-height:min(46vh,360px);overflow:auto;overscroll-behavior:contain;padding:3px 3px 10px;border-top:1px solid #e5ebf4}
+.sc-items[hidden],.cal-side .sc-hide{display:none!important}
+.sc-more{display:block;width:100%;padding:9px 4px;margin-top:5px;font-size:13px;font-weight:650;color:#184d91;background:#ffffffb0;border:1px solid #d4e3f7;border-radius:8px}
+.cal-side{gap:8px}
+.cal-side .sc-fold:has(.sc-toggle[aria-expanded=true]){border-color:#b9d1ee}
+.cal-side .sc-items .day-item,.cal-side .sc-items .chg-item{overflow-wrap:anywhere}
+.cal-side .sc-toggle:focus-visible,.cal-side .sc-more:focus-visible{outline:2px solid #1564c4;outline-offset:1px}
 </style>
 </head>
 <body>
@@ -1150,8 +1168,8 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
         <div class="side-box" id="dayPanel"></div>
         <div class="side-box team-only" id="todoBox" style="display:none;"></div>
         <div class="side-box" id="changeBox" style="display:none;"></div>
-        <div class="side-box" id="vacationBox" style="display:none;"><h3><span id="vacationTitle">휴가·기타 일정</span><button class="link-btn team-only" onclick="openEventForm()">추가</button></h3><div id="vacationList"></div></div>
-        <div class="side-box" id="noticeBoard" style="display:none;"><h3>공지<button class="link-btn" onclick="openNoticeList()">전체 보기</button></h3><div id="noticeBoardList"></div></div>
+        <div class="side-box" id="vacationBox" style="display:none;"><h3><button type="button" class="sc-toggle" aria-controls="vacationList" aria-expanded="false" onclick="scFold(this)"><span id="vacationTitle">휴가·기타 일정</span><b></b></button><button class="link-btn team-only" onclick="openEventForm()">추가</button></h3><div class="sc-items" id="vacationList" hidden></div></div>
+        <div class="side-box" id="noticeBoard" style="display:none;"><h3><button type="button" class="sc-toggle" aria-controls="noticeBoardList" aria-expanded="false" onclick="scFold(this)">공지<b></b></button><button class="link-btn" onclick="openNoticeList()">전체 보기</button></h3><div class="sc-items" id="noticeBoardList" hidden></div></div>
       </aside>
     </div>
   </section>
@@ -3167,6 +3185,34 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
       renderDayPanel();
       if (window.innerWidth <= 980) document.getElementById("dayPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
+    let scExpandedDay="", scOpenBox="";
+    function scFold(btn){
+      scOpenBox=btn.getAttribute("aria-expanded")==="true"?"":btn.getAttribute("aria-controls");
+      scSyncFolds();
+    }
+    function scSyncFolds(){
+      document.querySelectorAll(".cal-side .sc-toggle").forEach(btn=>{
+        const id=btn.getAttribute("aria-controls"), opened=id===scOpenBox;
+        btn.closest(".side-box").classList.add("sc-fold");
+        btn.setAttribute("aria-expanded",String(opened));
+        document.getElementById(id).hidden=!opened;
+      });
+    }
+    function scCompactDay(){
+      const box=document.getElementById("dayPanel"), items=[...box.querySelectorAll(".day-item,.sc-detail")];
+      if(items.length<=3)return;
+      const key=selectedDay+calendarMode+editView+isTeam();
+      const more=document.createElement("button");more.type="button";more.className="sc-more";
+      const update=()=>{
+        const open=scExpandedDay===key;
+        items.forEach((el,i)=>el.classList.toggle("sc-hide",!open&&i>=3));
+        box.querySelectorAll("h4").forEach(h=>h.classList.toggle("sc-hide",!!h.nextElementSibling?.classList.contains("sc-hide")));
+        more.textContent=open?"일정 접기":"일정 "+(items.length-3)+"건 더 보기";
+        more.setAttribute("aria-expanded",String(open));
+      };
+      more.onclick=()=>{scExpandedDay=scExpandedDay===key?"":key;update()};
+      box.insertBefore(more,box.querySelector(".sc-plan"));update();
+    }
     function renderDayPanel() {
       const d = fromYmd(selectedDay), p = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
       const row = (r, time) => `<button class="day-item" onclick="openDetailModal(${r.idx})"><span class="di-time">${time}</span><span class="di-body"><strong>${esc(displayName(r))}</strong>${isUrgent(r) ? URGENT_BADGE : ""}<span>${esc([summaryOf(r), r.shootPlace !== "-" ? r.shootPlace : "", "담당 " + (r.manager || "미배정")].filter(Boolean).join(" · "))}</span></span></button>`;
@@ -3180,7 +3226,8 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
         + (shoots.length ? "<h4>촬영</h4>" + shoots.map(r => row(r, timeOf(r) || "시간 미정")).join("") : "")
         + (showSpan ? (ends.length ? "<h4>편집 일정 · "+ends.length+"건</h4>"+ends.sort((a,b)=>a.end-b.end).map(spanRow).join("") : "") : ends.length ? "<h4>편집 마감</h4>" + ends.map(it => row(it.r, it.kind === "finish" ? "완료" : "마감")).join("") : "")
         + (vac.length ? `<h4>${isTeam() ? "휴가·기타 일정" : "휴가"}</h4>` + vac.map(v => { const tag = isTeam() ? "button" : "div"; return `<${tag} class="day-item" ${clickEvent(v)}><span class="di-time">${v.time ? v.time.slice(0, 5) : isLeave(v) ? "휴가" : "종일"}</span><span class="di-body"><strong>${esc(eventMain(v))}</strong><span>${esc([eventSub(v), v.time.length > 5 ? v.time : "", v.memo].filter(Boolean).join(" · "))}</span></span></${tag}>`; }).join("") : "")
-        + (shoots.length || ends.length || (isTeam() && vac.length) ? "" : `<p class="side-empty">잡힌 ${isTeam() ? "일정" : "촬영"}이 없습니다.</p>`) + scPlanButton(selectedDay);
+        + (shoots.length || ends.length || vac.length ? "" : `<p class="side-empty">잡힌 ${isTeam() ? "일정" : "촬영"}이 없습니다.</p>`) + scPlanButton(selectedDay);
+      scCompactDay();
     }
 
     // ── 오른쪽 칸(영상팀만): 챙길 의뢰 — 앞으로의 일정과 최근 30일 것만, '완료'·숨김·승인 대기는 제외 ──
@@ -3211,7 +3258,9 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
     function renderTodo() {
       const box = document.getElementById("todoBox"), list = isTeam() ? todoGroups() : [], was = [...box.querySelectorAll("details[open]")].map(d => d.dataset.k);
       box.style.display = list.length ? "" : "none";
-      box.innerHTML = "<h3>챙길 의뢰</h3>" + list.map(([k, rs]) => `<details class="todo-group" data-k="${k}"${was.includes(k) ? " open" : ""}><summary>${k}<b>${rs.length}건</b></summary><div class="todo-list">${rs.map(r => `<button class="day-item" onclick="openDetailModal(${r.idx})"><div><strong>${esc(displayName(r))}</strong><span>${esc([whenText(r), "담당 " + (r.manager || "없음")].join(" · "))}</span></div></button>`).join("")}</div>${k.startsWith("마감이 지났") ? '<button class="btn-action sec" style="margin:4px 0 10px;" onclick="openBulkDone()">골라서 완료로 바꾸기</button>' : ""}</details>`).join("") + '<p class="side-note">끝난 의뢰는 진행 상황을 완료로 바꾸면 여기서 빠집니다.</p>';
+      const count=new Set(list.flatMap(g=>g[1].map(r=>r.idx))).size;
+      box.innerHTML = `<h3><button type="button" class="sc-toggle" aria-controls="scTodos" onclick="scFold(this)">챙길 의뢰<b>${count}건</b></button></h3><div class="sc-items" id="scTodos" hidden>` + list.map(([k, rs]) => `<details class="todo-group" data-k="${k}"${was.includes(k) ? " open" : ""}><summary>${k}<b>${rs.length}건</b></summary><div class="todo-list">${rs.map(r => `<button class="day-item" onclick="openDetailModal(${r.idx})"><div><strong>${esc(displayName(r))}</strong><span>${esc([whenText(r), "담당 " + (r.manager || "없음")].join(" · "))}</span></div></button>`).join("")}</div>${k.startsWith("마감이 지났") ? '<button class="btn-action sec" style="margin:4px 0 10px;" onclick="openBulkDone()">골라서 완료로 바꾸기</button>' : ""}</details>`).join("") + '<p class="side-note">끝난 의뢰는 진행 상황을 완료로 바꾸면 여기서 빠집니다.</p></div>';
+      scSyncFolds();
     }
 
     // ── 오른쪽 칸: 최근 2주 안에 바뀐 일정 (비고에 자동으로 남는 수정 기록에서 읽음) ──
@@ -3234,8 +3283,9 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
       if (!list.length) return;
       if (!lsGet("changesSeen")) lsSet("changesSeen", String(Date.now()));
       const seen = Number(lsGet("changesSeen")) || Date.now(), fresh = list.filter(c => c.at.getTime() > seen).length;
-      box.innerHTML = `<h3>바뀐 일정${fresh ? `<span class="new-count">새 변경 ${fresh}건</span><button class="link-btn" onclick="lsSet('changesSeen', String(Date.now())); renderChanges()">확인함</button>` : ""}</h3>`
-        + list.slice(0, 6).map(c => `<button class="chg-item${c.at.getTime() > seen ? " fresh" : ""}" onclick="openDetailModal(${c.r.idx})"><strong>${esc(displayName(c.r))}</strong><span class="chg-at">${c.at.getMonth() + 1}/${c.at.getDate()}</span>${c.what.map(w => `<span>${esc(w)}</span>`).join("")}</button>`).join("");
+      box.innerHTML = `<h3><button type="button" class="sc-toggle" aria-controls="scChanges" onclick="scFold(this)">바뀐 일정<b class="${fresh?"sc-alert":""}">${fresh?"새 변경 "+fresh:list.length}건</b></button></h3><div id="scChanges" class="sc-items" hidden>${fresh?`<button class="link-btn" onclick="lsSet('changesSeen', String(Date.now())); renderChanges()">새 변경 확인함</button>`:""}`
+        + list.map(c => `<button class="chg-item${c.at.getTime() > seen ? " fresh" : ""}" onclick="openDetailModal(${c.r.idx})"><strong>${esc(displayName(c.r))}</strong><span class="chg-at">${c.at.getMonth() + 1}/${c.at.getDate()}</span>${c.what.map(w => `<span>${esc(w)}</span>`).join("")}</button>`).join("") + "</div>";
+      scSyncFolds();
     }
 
     // ── 끌어다 놓기 (영상팀 로그인 상태) ──
@@ -4073,7 +4123,11 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
       if (!board || !list) return;
       if (!gData.notices.length) { board.style.display = "none"; return; }
       board.style.display = "block";
-      list.innerHTML = gData.notices.slice(0, 3).map((n, i) => {
+      const badge=board.querySelector(".sc-toggle b"),urgent=gData.notices.filter(n=>noticeKind(n.type).cls==="n-urgent"||/^\[(필수|긴급|중요)\]/.test(n.title)).length;
+      badge.textContent=urgent?"중요 "+urgent+"건":gData.notices.length+"건";
+      badge.classList.toggle("sc-alert",!!urgent);
+      scSyncFolds();
+      list.innerHTML = gData.notices.map((n, i) => {
         const k = noticeKind(n.type);
         return `<div class="notice-item" onclick="openNotice(${i})"><span class="notice-chip ${k.cls}">${esc(k.label)}</span><span class="n-title">${esc(n.title)}</span><span class="n-date">${esc(n.date)}</span></div>`;
       }).join("");
@@ -4213,6 +4267,8 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
       const DOW = ["일", "월", "화", "수", "목", "금", "토"];
       const fmt = d => `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`;
       const items = shownEvents().filter(v => v.start <= mEnd && v.end >= mStart);
+      box.querySelector(".sc-toggle b").textContent=items.length+"건";
+      scSyncFolds();
       if (!items.length) { list.innerHTML = `<div class="vac-empty">이번 달에 등록된 ${isTeam() ? "휴가나 기타 일정이" : "휴가가"} 없습니다.</div>`; return; }
 
       list.innerHTML = items.map(v => {

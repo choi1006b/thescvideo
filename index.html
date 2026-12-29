@@ -1064,7 +1064,15 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
 .cal-side .sc-items .day-item,.cal-side .sc-items .chg-item{overflow-wrap:anywhere}
 .cal-side .sc-toggle:focus-visible,.cal-side .sc-more:focus-visible{outline:2px solid #1564c4;outline-offset:1px}
 </style>
-</head>
+<style>
+.sc-seg{display:flex;gap:3px;background:#eef2f7;padding:3px;border-radius:10px;margin:6px 0 10px}
+.sc-seg button{flex:1;border:0;background:transparent;cursor:pointer;padding:7px 10px;border-radius:8px;color:#475975;font:inherit;font-size:13px;font-weight:650}
+.sc-seg button[aria-pressed=true]{background:#fff;color:#104fac;box-shadow:0 1px 4px #192c491f}
+.sc-ot-tabs{max-width:290px;margin:4px 0 18px}
+#scTodos .sc-seg{position:sticky;top:0;z-index:1}
+#compView[hidden],#otMain[hidden]{display:none!important}
+#compBody .sc-reason{min-width:170px;white-space:normal;overflow-wrap:anywhere}
+</style></head>
 <body>
 
   <!-- ── Header ── -->
@@ -1311,6 +1319,18 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
 
   <!-- ── 추가근로 (영상팀 전용) ── -->
   <section class="view-content" id="view-overtime">
+    <div class="sc-seg sc-ot-tabs" role="group" aria-label="근무 내역">
+      <button id="otSelect" aria-pressed="true" onclick="chooseComp(false)">추가근로</button>
+      <button id="compSelect" aria-pressed="false" onclick="chooseComp(true)">대체휴무</button>
+    </div>
+    <div id="compView" hidden>
+      <div class="cal-header-bar">
+        <select id="compWho" class="form-control" style="width:auto" aria-label="대체휴무 담당자" onchange="renderComp()"></select>
+        <button class="btn-action sec" onclick="loadComp(true)">새로 고침</button>
+      </div>
+      <div id="compBody" aria-live="polite"></div>
+    </div>
+    <div id="otMain">
     <div class="cal-header-bar">
       <div style="display:flex; gap:8px; align-items:center;">
         <select id="otMonth" class="form-control" style="width:auto;" aria-label="월" onchange="renderOvertime()"></select>
@@ -1318,7 +1338,7 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
       </div>
       <button class="btn-action sec" onclick="loadOvertime(true)">새로 고침</button>
     </div>
-    <div id="otBody"></div>
+    <div id="otBody"></div></div>
   </section>
 
   <!-- ── TAB 7: ✨ AI 기획 구성안 제작 ── -->
@@ -3231,6 +3251,11 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
     }
 
     // ── 오른쪽 칸(영상팀만): 챙길 의뢰 — 앞으로의 일정과 최근 30일 것만, '완료'·숨김·승인 대기는 제외 ──
+    let todoMine=false;
+    function scScope(mine){
+      todoMine=mine; scOpenBox="scTodos";renderTodo();
+      document.querySelector('#todoBox .sc-seg [aria-pressed="true"]')?.focus({preventScroll:true});
+    }
     function todoGroups() {
       const t = new Date(); t.setHours(0, 0, 0, 0);
       const day = v => dateFromParts(parseDateParts(v)), gap = d => Math.round((d - t) / 86400000);
@@ -3244,7 +3269,7 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
         ["담당자 없음", live.filter(r => !managersOf(r).length && [day(r.shootDate), due(r)].every(d => !d || gap(d) >= 0))],
         ["예상 완료일 없음", edit.filter(r => !day(r.teamFinish) && (!due(r) || gap(due(r)) >= 0))],
         ["마감이 지났는데 완료 표시 없음", edit.filter(r => due(r) && gap(due(r)) < 0).sort((a, b) => byDue(b, a))]
-      ].filter(g => g[1].length);
+      ].map(([k,rs])=>[k,rs.filter(r=>!/반려|취소/.test(r.status)&&(!todoMine||peopleOf(r).includes(teamPin.split("|")[0].trim())))]).filter(g=>g[1].length);
     }
     function openBulkDone() {
       const g = todoGroups().find(x => x[0].startsWith("마감이 지났")), rs = g ? g[1] : [];
@@ -3257,9 +3282,9 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
     }
     function renderTodo() {
       const box = document.getElementById("todoBox"), list = isTeam() ? todoGroups() : [], was = [...box.querySelectorAll("details[open]")].map(d => d.dataset.k);
-      box.style.display = list.length ? "" : "none";
+      box.style.display = isTeam() ? "" : "none";
       const count=new Set(list.flatMap(g=>g[1].map(r=>r.idx))).size;
-      box.innerHTML = `<h3><button type="button" class="sc-toggle" aria-controls="scTodos" onclick="scFold(this)">챙길 의뢰<b>${count}건</b></button></h3><div class="sc-items" id="scTodos" hidden>` + list.map(([k, rs]) => `<details class="todo-group" data-k="${k}"${was.includes(k) ? " open" : ""}><summary>${k}<b>${rs.length}건</b></summary><div class="todo-list">${rs.map(r => `<button class="day-item" onclick="openDetailModal(${r.idx})"><div><strong>${esc(displayName(r))}</strong><span>${esc([whenText(r), "담당 " + (r.manager || "없음")].join(" · "))}</span></div></button>`).join("")}</div>${k.startsWith("마감이 지났") ? '<button class="btn-action sec" style="margin:4px 0 10px;" onclick="openBulkDone()">골라서 완료로 바꾸기</button>' : ""}</details>`).join("") + '<p class="side-note">끝난 의뢰는 진행 상황을 완료로 바꾸면 여기서 빠집니다.</p></div>';
+      box.innerHTML = `<h3><button type="button" class="sc-toggle" aria-controls="scTodos" onclick="scFold(this)">${todoMine?"내 담당 의뢰":"챙길 의뢰"}<b>${count}건</b></button></h3><div class="sc-items" id="scTodos" hidden><div class="sc-seg" role="group" aria-label="챙길 의뢰 범위"><button aria-pressed="${!todoMine}" onclick="scScope(false)">전체</button><button aria-pressed="${todoMine}" onclick="scScope(true)">내 담당</button></div>${count?"":'<p class="side-empty">'+(todoMine?"내가 담당하는 의뢰 중 챙길 건이 없습니다.":"챙길 의뢰가 없습니다.")+'</p>'}` + list.map(([k, rs]) => `<details class="todo-group" data-k="${k}"${was.includes(k) ? " open" : ""}><summary>${k}<b>${rs.length}건</b></summary><div class="todo-list">${rs.map(r => `<button class="day-item" onclick="openDetailModal(${r.idx})"><div><strong>${esc(displayName(r))}</strong><span>${esc([whenText(r), "담당 " + (r.manager || "없음")].join(" · "))}</span></div></button>`).join("")}</div>${k.startsWith("마감이 지났") ? '<button class="btn-action sec" style="margin:4px 0 10px;" onclick="openBulkDone()">골라서 완료로 바꾸기</button>' : ""}</details>`).join("") + '<p class="side-note">끝난 의뢰는 진행 상황을 완료로 바꾸면 여기서 빠집니다.</p></div>';
       scSyncFolds();
     }
 
@@ -4407,6 +4432,13 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
     window.addEventListener("storage", e => { if (e.key === "teamKeepTok" && !e.newValue && e.oldValue && teamPin) setTeam(""); });
     function isTeam() { return document.body.classList.contains("team"); }
     function setTeam(pin, ot) {
+      if(!pin||teamPin.split("|")[0]!==pin.split("|")[0]){
+        todoMine=false;compMode=false;compData=null;compSeq++;otData=null;
+        document.getElementById("compBody").replaceChildren();
+        document.getElementById("otBody").replaceChildren();
+        document.getElementById("otWho").replaceChildren();
+        document.getElementById("compWho").replaceChildren();
+      }
       teamPin = pin; teamOt = !!(pin && ot);   // ot: 추가근로까지 볼 수 있는 계정
       try { pin ? sessionStorage.setItem("teamTok", pin) : sessionStorage.removeItem("teamTok"); teamOt ? sessionStorage.setItem("teamOt", "1") : sessionStorage.removeItem("teamOt"); } catch (e) {}
       applyTeam();
@@ -4596,7 +4628,48 @@ body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
     function openOvertimeTab() {
       if (!isTeam() || !teamOt) return;
       switchTab("overtime");
-      if (otData) renderOvertime(); else loadOvertime();
+      chooseComp(compMode);
+    }
+    let compMode=false,compData=null,compSeq=0;
+    function chooseComp(mode){
+      if(!isTeam()||!teamOt)return;
+      compMode=mode;
+      document.getElementById("compView").hidden=!mode;
+      document.getElementById("otMain").hidden=mode;
+      document.getElementById("compSelect").setAttribute("aria-pressed",String(mode));
+      document.getElementById("otSelect").setAttribute("aria-pressed",String(!mode));
+      if(mode)compData?renderComp():loadComp(false);
+      else otData?renderOvertime():loadOvertime();
+    }
+    async function loadComp(fresh){
+      if(!isTeam()||!teamOt||!teamPin)return;
+      const pin=teamPin,seq=++compSeq,body=document.getElementById("compBody"),w=document.getElementById("compWho");
+      const who=w.value;
+      compData=null;w.disabled=true;body.textContent="대체휴무를 불러오는 중입니다…";
+      let j;
+      try{j=await postServer({action:"getOvertime",view:"compLeave",fresh:fresh?1:"",pin})}catch(e){j={}}
+      if(pin!==teamPin||seq!==compSeq||!isTeam()||!teamOt)return;
+      if(j.code==="PIN"){dropTeam(j);return}
+      if(j.result!=="success"||j.year!==2026||!Array.isArray(j.people)||!j.people.every(p=>Array.isArray(p.items))){
+        body.textContent=j.error||"대체휴무를 불러오지 못했습니다. 새로 고침을 눌러 주세요.";return;
+      }
+      compData=j;w.innerHTML='<option value="">영상팀 전체</option>'+j.people.map(p=>`<option>${esc(p.name)}</option>`).join("");
+      w.value=j.people.some(p=>p.name===who)?who:"";w.disabled=false;renderComp();
+    }
+    function renderComp(){
+      if(!isTeam()||!teamOt||!compData)return;
+      const who=document.getElementById("compWho").value;
+      const people=compData.people,items=people.filter(p=>!who||who===p.name).flatMap(p=>p.items.map(it=>({...it,name:p.name}))).sort((a,b)=>b.date.localeCompare(a.date));
+      const fmt=n=>Number(n).toLocaleString("ko-KR",{maximumFractionDigits:3})+"일";
+      const cards=people.map((p,i)=>`<button class="ot-card" aria-pressed="${who===p.name}" onclick="pickComp(${i})">${esc(p.name)}<b>${fmt(p.items.reduce((s,r)=>s+r.days,0))}</b><small>발생 ${p.items.length}건</small></button>`).join("");
+      const rows=items.map(r=>`<tr><td>${esc(r.date||"미기재")}</td><td>${esc(r.name)}</td><td class="sc-reason">${esc(r.reason||"—")}</td><td class="n"><b>${fmt(r.days)}</b></td><td class="n">${r.delta===null?"—":fmt(r.delta)}</td></tr>`).join("");
+      document.getElementById("compBody").innerHTML=`<h3 class="ot-h">2026년 대체휴무 발생분</h3><div class="ot-cards">${cards}</div><p class="ot-note">발생분 합계입니다. 잔여 일수와 다를 수 있습니다. 가감은 원본의 같은 행에 적힌 값입니다.</p>
+      <h3 class="ot-h">${esc(who||"영상팀")} 내역 ${items.length}건</h3>
+      <div class="ot-wrap">${rows?`<table class="ot-table"><thead><tr><th>연차 사용일</th><th>이름</th><th>사유</th><th class="n">발생분</th><th class="n">가감</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="ot-note">등록된 대체휴무 발생분이 없습니다.</p>'}</div><p class="ot-note">추가근로 원본 · 2026연차 · ${esc(compData.at)} 기준</p>`;
+    }
+    function pickComp(i){
+      const w=document.getElementById("compWho"),name=compData.people[i].name;
+      w.value=w.value===name?"":name;renderComp();
     }
     async function loadOvertime(fresh) {
       const body = document.getElementById("otBody"), pin = teamPin;

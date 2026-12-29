@@ -688,7 +688,364 @@
       .transfer-table { min-width: 640px; }
     }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-  </style>
+      /* THE SC | Visual polish only */
+    :root {
+      --sc-blue:#084f9f; --sc-blue-hover:#063e80;
+      --text-primary:#17283f; --text-secondary:#40536b; --text-muted:#53657b;
+      --border-subtle:#dbe3ed; --sc-fill:#f1f5fa;
+      --radius-sm:6px; --radius-md:9px; --radius-lg:12px;
+      --accent-red:#b12a35; --accent-green:#116849; --accent-yellow:#835100;
+      --sc-elevation:0 2px 5px rgba(26,56,94,.035),0 6px 18px rgba(26,56,94,.025);
+    }
+    body { background:#f5f7fb !important; color:var(--text-primary); }
+    .brand-title-wrap h1 { letter-spacing:-.035em; font-weight:750; }
+    .brand-title-wrap p,.sync-meta,.trend-badge { color:var(--text-muted); }
+    .trend-text { color:var(--text-secondary); }
+    .btn-catalog-open,.link-btn { color:var(--sc-blue); text-underline-offset:3px; }
+    .sync-meta,.day-number,.stat-metric,.di-time,.ev-when,.stats-table,.ot-table,.vac-date { font-variant-numeric:tabular-nums; }
+    .btn-action,.btn-action.sec,.btn-action.transfer,.btn-action.sheet-lock,
+    .cal-nav .cal-today,.form-control,.req-quick button,.seg,.btn-inbox-accept,.btn-inbox-reject {
+      border-radius:8px; border-color:#cbd6e4;
+    }
+    .btn-action.pri,.btn-inbox-accept { background:var(--sc-blue); color:white; border-color:var(--sc-blue); box-shadow:0 2px 5px #064a9824; }
+    .btn-inbox-reject { border-color:#e5b4ba; }
+    .btn-action:hover,.cal-nav button:hover,.req-quick button:hover:not(.active) { background:#ebf2fb; border-color:#a7bfdc; }
+    .btn-action.pri:hover,.btn-inbox-accept:hover { background:var(--sc-blue-hover); border-color:var(--sc-blue-hover); }
+    .nav-tabs { border-bottom-color:#d5dfeb; }
+    .nav-tabs .tab-item { color:#495b71; font-weight:550; }
+    .nav-tabs .tab-item:hover,.nav-tabs .tab-item.active { color:var(--sc-blue); }
+    .nav-tabs .tab-item.active { border-bottom-color:var(--sc-blue); font-weight:750; }
+    .pill-count,.pill-count.alert,.pill-count.wait { padding:1px 5px; border-radius:6px; background:#e6ecf4; color:#40536b; font-variant-numeric:tabular-nums; }
+    .pill-count.wait { background:#fff0d6; color:#804900; }
+    .tab-item.active .pill-count { background:#e0edff; color:#084887; }
+    .cal-nav h2 { letter-spacing:-.025em; font-weight:750; }
+    .calendar-container,.ticket-card,.stat-card,.portfolio-card,.inbox-container,.transfer-log-card {
+      border-radius:12px; border-color:var(--border-subtle); box-shadow:var(--sc-elevation);
+    }
+    .weekdays-grid { background:#edf2f9; border-color:#dce4ef; }
+    .weekday-label { color:#435870; font-weight:650; }
+    .weekday-label.sun { color:#b12a35; } .weekday-label.sat { color:#235a9d; }
+    .day-card { border-color:#e2e8f1; }
+    .day-card.past { background:#f7f9fc; }
+    .day-card.today .day-number { border-radius:6px; }
+    .day-card.selected { background:#eff6ff !important; box-shadow:inset 0 0 0 2px #2065b9 !important; }
+    .day-card.drop { box-shadow:inset 0 0 0 2px #084f9f !important; }
+    @media (hover:hover) { .day-card:not(.selected):not(.drop):hover { background:#f1f6fd; } }
+    .traffic-dot.green { background:#e5f5ed !important; color:#126444 !important; }
+    .traffic-dot.yellow { background:#ffedc2 !important; color:#764600 !important; }
+    .traffic-dot.red { background:#ba263a !important; color:#fff !important; }
+    .day-number-row .traffic-dot,.traffic-legend .traffic-dot { border-radius:5px; font-weight:650; }
+    .traffic-legend { color:var(--text-secondary); }
+    .event-chip { border-radius:5px; }
+    .ev-top { font-weight:700; }
+    .ev-sub.ev-when { font-weight:600; }
+    .vac-bar.on:not(.etc) { background:#e8edf4; }
+    .vac-bar.on:not(.etc) span { color:#41526a; }
+    .cal-side .side-box { background:white; border:1px solid var(--border-subtle); padding:14px; border-radius:12px; box-shadow:var(--sc-elevation); overflow-wrap:anywhere; }
+    .cal-side { gap:12px; }
+    .cal-side .side-box h3 { font-size:15px; letter-spacing:-.02em; color:#1b304c; }
+    #dayPanel { border-color:#bfd4ef; }
+    #dayPanel h3 { color:var(--sc-blue); }
+    .side-box .notice-item:hover,.side-box button.vac-item:hover { background:#f2f6fc; }
+    .side-box .notice-item .n-title { line-height:1.5; }
+    .stat-label { font-weight:600; color:var(--text-secondary); }
+    .stat-metric { letter-spacing:-.035em; }
+    .ticket-card:hover,.portfolio-card:hover { border-color:#9ab8da; }
+    .ticket-proj,.inbox-proj,.modal-title { letter-spacing:-.02em; }
+    .ticket-body,.detail-meta-grid,.detail-section,.detail-section.highlight-usp { border-color:#e2e8f1; }
+    .seg button.active,.req-quick button.active,.month-pill-btn.active,.dept-pill-btn.active,.cal-mode-btn.active,.detail-tab-btn.active,.aspect-pill-btn.active,.btn-past-toggle.on { color:white; background:var(--sc-blue); border-color:var(--sc-blue); }
+    .modal-backdrop { background:rgba(15,31,55,.45); }
+    .modal-dialog { border-radius:15px; box-shadow:0 16px 56px #10264530; }
+    .form-control:focus { border-color:#3071b9; box-shadow:0 0 0 3px #2075da1c; }
+    :focus-visible { outline:2px solid #1261af; outline-offset:2px; }
+    @media(min-width:769px) {
+      .day-number-row .traffic-dot { padding:0 6px; }
+      .ev-top { font-size:13px; letter-spacing:-.025em; }
+      .weekday-label { font-size:13px; }
+    }
+    @media(max-width:768px) {
+      .day-number-row .traffic-dot { border-radius:4px; }
+      .calendar-container { border-radius:9px; }
+      .cal-side .side-box { padding:12px; }
+      .nav-tabs .pill-count { padding:1px 3px; }
+    }
+    /* Secondary pass: emphasis and legibility */
+    header .btn-action.pri { background:linear-gradient(115deg,#0754ad,#063e82); font-weight:700; box-shadow:0 2px 4px #003c801c; }
+    header .btn-action.pri:hover { background:#053970; }
+    header a.btn-action.pri::after { content:""; width:10px; height:10px; margin-left:2px; background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 13 13 3M4 3h9v9'/%3E%3C/svg%3E"); }
+    .nav-tabs .tab-item.active { border-bottom-width:3px; }
+    .cal-side .side-box h3 { line-height:1.4; }
+    .cal-side .side-box .notice-item { padding:9px 0; }
+    #dayPanel { background:linear-gradient(120deg,#eef5ff,#fff); border-color:#cadcf4; }
+    .side-box .di-time { color:#174c8a; }
+    .cal-side #dayPanel .side-empty { color:#415875; }
+    .day-card.today .day-number { background:#064993; color:#fff; font-weight:750; }
+    .day-card.selected:not(.today) .day-number { font-weight:800; }
+    .event-chip { line-height:1.4; }
+    .event-chip:not(.is-urgent):not(.team-own) { box-shadow:inset 2px 0 0 color-mix(in srgb,currentColor 52%,transparent); }
+    .day-card .event-chip .ev-top { font-weight:720; }
+    .day-card .ev-sub.ev-when { font-variant-numeric:tabular-nums; }
+    .cal-nav button.cal-today { color:#24466c; border-color:#bdcfe4; }
+    .nav-tabs .tab-item:focus-visible { outline-offset:-3px; border-radius:4px; }
+    @media(min-width:769px) {
+      .event-chip { padding:5px 6px 5px 8px; }
+      .day-card .ev-sub.ev-when { margin-top:2px; }
+      .day-card .ev-sub:not(.ev-when) { margin-top:2px; }
+      .day-number-row .traffic-dot { padding:0 5px; }
+      .header-actions .btn-action { min-height:34px; }
+    }
+    @media(min-width:769px) and (max-width:1100px){
+      .day-number-row { flex-wrap:wrap; gap:2px; }
+    }
+    @media(max-width:768px){
+      .header-ai-trend,.cal-main,.cal-side { min-width:0; }
+      .cal-nav { max-width:100%; flex-wrap:wrap; }
+      .day-card .event-chip { padding-left:4px; }
+      .day-card .ev-sub.ev-when { letter-spacing:-.55px; }
+      .nav-tabs .tab-item { min-height:42px; }
+    }
+/* v3 — Keep original DOM, colors by department, and click behavior. */
+:root { --sc-blue:#0955af; --sc-blue-hover:#063f87; --sc-line:#dce5f0; --sc-soft:#f0f5fb; }
+body { background:#f3f6fa !important; }
+header, .nav-tabs { background:white; box-shadow:0 0 0 100vmax white; clip-path:inset(0 -100vmax); }
+header { padding-block:20px 14px; }
+.brand-title-wrap h1 { font-weight:760; letter-spacing:-.045em; line-height:1.28; }
+.brand-title-wrap p { margin-top:3px; }
+.header-ai-trend { min-width:0; background:#f3f6fb; border-radius:9px; padding:8px 10px; }
+.trend-badge { color:#124f98; font-weight:700; }
+.btn-catalog-open { text-decoration:none; padding-inline:4px; font-weight:650; }
+.nav-tabs { border-color:#d7e1ed; margin-bottom:22px; }
+.nav-tabs .tab-item { font-size:14px; padding-block:12px; letter-spacing:-.015em; }
+.nav-tabs .tab-item.active { color:#084eaa; border-color:#1260be; }
+.nav-tabs .tab-item .pill-count { background:#eff3f9; color:#435875; border-radius:10px; min-width:20px; text-align:center; }
+.nav-tabs .tab-item.active .pill-count { background:#e5efff; color:#064c9e; }
+.cal-nav button:not(.cal-range) { background:#fff; border:1px solid #d3dfed; border-radius:8px; }
+.cal-nav h2 { padding-inline:8px; letter-spacing:-.04em; font-size:21px; }
+.cal-nav button:not(.cal-range):hover { color:#0751a1; border-color:#94b7e3; background:#f8fcff; }
+.cal-nav button.cal-range { font-size:12.5px; text-decoration-color:#9ab5d8; }
+.traffic-legend { color:#475c77; font-size:12.5px; }
+.weekdays-grid,.rq-head { background:#f8fafd; border-color:var(--sc-line); }
+.weekday-label { padding-block:11px; }
+.day-card .day-number { font-variant-numeric:tabular-nums; }
+.day-card.selected { background:#edf5ff !important; box-shadow:inset 0 0 0 2px #2773cc !important; }
+.day-card.today .day-number { border-radius:7px; background:#0d56ab; }
+.day-card .traffic-dot.green { background:#edf8f2 !important; color:#206445 !important; font-weight:550; }
+.traffic-legend .traffic-dot.green { background:#e4f5ec !important; color:#206445 !important; }
+.cal-side .side-box { border-color:#dee6f0; box-shadow:0 2px 4px #18395706; }
+.cal-side .side-box h3 { align-items:center; color:#20334f; gap:7px; font-size:15px; letter-spacing:-.03em; }
+.cal-side #dayPanel { border-color:#bad4f3; background:linear-gradient(130deg,#e6f1ff,#f8fbff); }
+.cal-side #dayPanel h3 { color:#094a95; }
+.cal-side .side-box .n-title,.di-body strong,.detail-section-body,.rq-open { word-break:keep-all; overflow-wrap:anywhere; }
+.side-box .notice-item .n-title { font-size:13.5px; }
+.side-box .notice-item .n-date,.vac-date { font-variant-numeric:tabular-nums; }
+.side-box .notice-item:hover,.cal-side button.day-item:hover { background:var(--sc-soft); border-radius:6px; }
+.req-filter-bar,.req-table { border-radius:12px; border-color:var(--sc-line); box-shadow:var(--sc-elevation); }
+.req-filter-bar { padding:14px; gap:10px; }
+.req-toolbar-info { font-size:13px; }
+.req-toolbar-info strong { color:#074c9d; }
+.req-search { padding-left:35px; background:#f7faff var(--search-icon) no-repeat 11px center / 16px 16px; min-width:0; }
+.req-search::placeholder { color:#566e8a; }
+.req-quick button { border-radius:7px; }
+.req-quick button:not(.active) { border-color:#d9e2ee; }
+.req-quick button .cnt { font-variant-numeric:tabular-nums; }
+.rq-head { color:#435671; font-size:13px; border-radius:12px 12px 0 0; padding-block:12px; }
+.rq-row { border-color:#e6ebf3; padding-block:14px; font-size:13.5px; font-variant-numeric:tabular-nums; }
+.rq-row:last-child { border-radius:0 0 12px 12px; }
+.rq-name,.rq-cell { min-width:0; overflow-wrap:anywhere; }
+.rq-open { letter-spacing:-.02em; line-height:1.4; }
+.rq-name > span:not(.urgent-badge) { margin-top:4px; }
+.rq-row:is(:hover,:focus-within):not(.highlight) { background:#f4f8ff; box-shadow:inset 3px 0 #4485d1; }
+.rq-row:is(:hover,:focus-within) .rq-open { color:#084eaa; }
+.rq-row.highlight { box-shadow:inset 3px 0 #1a68c3; }
+#detailModal .detail-meta-grid { background:#f3f7fc; border:1px solid var(--sc-line); padding:14px; border-radius:10px; }
+#detailModal .detail-meta-grid .k { font-size:12.5px; color:#506680; }
+#detailModal .detail-section-title { color:#183e6d; font-size:14px; }
+#detailModal .detail-section-body { line-height:1.75; }
+#detailModal .detail-bar { box-shadow:0 -4px 12px #20385906; }
+.dept-pill-group { padding:5px; border-radius:11px; }
+.dept-pill-btn { font-size:13px; border-radius:7px; }
+.stat-card { padding:18px; }
+.stat-label { font-size:14px; color:#243b57; }
+.stat-metric { font-size:30px; }
+.stat-card .progress-bar-bg { height:7px; border-radius:8px; background:#eaf0f7; }
+.stat-card .progress-bar-fill { border-radius:8px; }
+.stat-card .status-chip { padding:3px 8px; font-size:12px; border-radius:6px; }
+.stat-card .status-chip.success { background:#e6f6ef; color:#116546; }
+.stat-card .status-chip.wait { background:#fff1d4; color:#734500; }
+.stat-card .status-chip.danger { background:#ffeaed; color:#9f1d36; }
+@media(min-width:769px) {
+  .day-number { font-size:14px; }
+  .day-number-row { margin-bottom:4px; }
+  .cal-nav button:not(.cal-range),#calManager { min-height:35px; }
+  .rq-row:not(.is-past) .rq-state { justify-self:start; padding:4px 8px; border-radius:6px; background:#e9f7f1; color:#125b41; font-size:12.5px; }
+  .rq-row:not(.is-past) .rq-state.wait { background:#fff1d5; color:#734500; }
+}
+@media(min-width:769px) and (max-width:1150px) {
+  .nav-tabs { gap:0 14px; }
+  .nav-tabs .tab-item { font-size:13px; }
+  .header-ai-trend { padding-inline:4px; gap:4px; }
+  .rq-row,.rq-head { gap:8px; padding-inline:10px; }
+}
+@media(max-width:768px) {
+  header { padding-block:13px 6px; }
+  .header-ai-trend { padding:0 8px; width:100%; }
+  .nav-tabs { margin-bottom:14px; }
+  .cal-nav h2 { font-size:18px; padding:0 2px; }
+  .cal-nav { gap:3px; }
+  .cal-nav button.cal-range { margin-left:0; padding-inline:2px; }
+  .cal-bar { gap:6px; margin-bottom:8px; }
+  .traffic-legend { gap:4px 6px; font-size:12px; }
+  .rq-row { padding:15px; row-gap:10px; }
+  .rq-row .rq-name { border-bottom:1px solid #e9eff7; padding-bottom:9px; }
+  .rq-cell::before { margin-bottom:3px; }
+  .req-filter-bar { padding:10px; }
+  .req-selects { width:100%; min-width:0; }
+  .req-selects .form-control { min-width:0; max-width:100%; }
+  .req-quick button { padding-inline:9px; }
+  .weekday-label { padding-block:8px; }
+  .day-card .ev-top { line-height:1.3; }
+  .stat-card { padding:15px; }
+}
+/* Compact viewports and approval inbox */
+#videoTeamInbox { margin-top:12px; border-color:#d8e2ef; padding:12px 16px 3px; }
+#videoTeamInbox .inbox-title { color:#20334f; }
+#videoTeamInbox .inbox-row { border-top-color:#e4eaf3; }
+#videoTeamInbox .inbox-row:hover { background:#f5f9ff; }
+#videoTeamInbox .ib-main strong { line-height:1.4; overflow-wrap:anywhere; }
+@media(min-width:769px) and (max-width:940px) {
+  .nav-tabs { gap:0 12px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
+  .nav-tabs .tab-item { white-space:nowrap; flex-shrink:0; }
+}
+@media(min-width:981px) and (max-width:1100px) {
+  .header-actions { gap:5px; }
+  .header-actions .btn-action { padding-inline:9px; }
+}
+@media(max-width:768px) {
+  #videoTeamInbox { padding:10px 12px 0; margin-block:8px; }
+  #videoTeamInbox .inbox-header { gap:3px; }
+  #videoTeamInbox .inbox-row { gap:4px; padding-block:9px; }
+  .nav-tabs { gap:15px; }
+  .nav-tabs .tab-item { padding-block:10px; }
+  .header-actions .btn-action { border-radius:8px; }
+  .cal-nav h2 { font-size:17px; }
+  .req-quick { gap:5px; }
+  .req-quick button { font-size:12px; padding-inline:8px; }
+  .stat-card .stat-label { flex-wrap:wrap; gap:4px; }
+}
+@media(max-width:370px) {
+  .cal-nav button:not(.cal-range) { min-width:34px; }
+  .cal-nav .cal-today { padding:0 7px; margin-left:2px; }
+  .cal-nav button.cal-range { font-size:12px; }
+  .header-actions .btn-action:not(.pri) { font-size:12px; padding-inline:2px; }
+  .day-card .event-chip { padding-inline:2px 1px; }
+}
+#dayPanel h3::before{content:"";flex:0 0 17px;height:17px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2024%2024%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20fill%3D%22none%22%20stroke%3D%22%2337679f%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M4%205h16a1%201%200%200%201%201%201v14H3V6a1%201%200%200%201%201-1ZM8%203v4m8-4v4M3%2010h18m-13%205h3%22/%3E%3C/svg%3E");}
+#changeBox h3::before{content:"";flex:0 0 17px;height:17px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2024%2024%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20fill%3D%22none%22%20stroke%3D%22%2337679f%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M3%205v6h6M3%2011a9%209%200%201%201%203%208M12%207v5l3%202%22/%3E%3C/svg%3E");}
+#vacationBox h3::before{content:"";flex:0 0 17px;height:17px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2024%2024%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20fill%3D%22none%22%20stroke%3D%22%2337679f%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M3%2018h18M5%2015a7%207%200%200%201%2014%200M12%203v2M3%206l2%202m16-2-2%202M7%2021h10%22/%3E%3C/svg%3E");}
+#noticeBoard h3::before{content:"";flex:0 0 17px;height:17px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2024%2024%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20fill%3D%22none%22%20stroke%3D%22%2337679f%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M3%2010v5h5l12%204V5L8%2010H3Zm5%200v5m-3%200%202%206h3l-2-6%22/%3E%3C/svg%3E");}
+#todoBox h3::before{content:"";flex:0 0 17px;height:17px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2024%2024%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20fill%3D%22none%22%20stroke%3D%22%2337679f%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M4%204h16v16H4zM8%2012l3%203%205-6%22/%3E%3C/svg%3E");}
+:root{--search-icon:url("data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2024%2024%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20fill%3D%22none%22%20stroke%3D%22%2337679f%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M17%2010a7%207%200%201%201-14%200%207%207%200%200%201%2014%200ZM15%2015l6%206%22/%3E%3C/svg%3E");}
+body.team .day-card { position:relative; }
+body.team #calDaysGrid.edit-mode { user-select:none; }
+.sc-add { cursor:pointer; position:absolute; z-index:2; right:4px; top:4px; width:24px; height:24px; border:1px solid #c2d6f0; border-radius:7px; color:#0955af; font-size:18px; line-height:20px; background:white; opacity:0; pointer-events:none; }
+.day-card:is(:hover,:focus-within) .sc-add { opacity:1; pointer-events:auto; }
+.sc-add:hover,.sc-plan:hover { color:#fff; background:#0955af; }
+body.team .day-card.sc-range, body.team .day-card.drop, body.team .g-day.drop { background:#d8eaff !important; box-shadow:inset 0 0 0 2px #1668c6 !important; }
+.sc-plan { width:100%; margin-top:10px; padding:9px; background:white; border:1px solid #c2d6f0; color:#0955af; cursor:pointer; border-radius:8px; font-weight:650; font-size:13px; }
+.sc-results { margin-top:10px; max-height:36vh; overflow:auto; color:#52667e; font-size:13px; }
+.sc-result,.sc-option { width:100%; padding:12px; text-align:left; color:#17283f; font-size:14px; background:white; border:1px solid #dce5f0; border-radius:9px; margin-bottom:6px; cursor:pointer; overflow-wrap:anywhere; }
+.sc-result:hover,.sc-option:has(:checked) { border-color:#8db8ec; background:#f0f6ff; }
+.sc-result span,.sc-option small { display:block; margin-top:4px; font-size:12.5px; color:#475c77; }
+.sc-option { display:flex; align-items:center; gap:10px; margin-top:10px; }
+.sc-period,.sc-check { font-size:13px; line-height:1.55; padding:10px 13px; border-radius:8px; color:#174d8e; background:#ecf4ff; margin:10px 0; overflow-wrap:anywhere; }
+.sc-check { background:#fff4de; color:#714411; max-height:145px; overflow:auto; }
+.sc-check ul { padding-left:16px; }
+body.team #calModeDesc { color:#3c5576; line-height:1.6; }
+@media (hover:none),(max-width:768px) { .sc-add { display:none; } .sc-result,.sc-option { min-height:44px; } }
+@media (min-width:1101px) and (hover:hover) { body.team .day-card:hover .day-number-row { padding-right:24px; } }
+@media (max-width:1100px) { .sc-add { display:none; } }
+/* V5 — keep a continuous span and a clear seven-column grid. */
+.days-grid.edit-mode .week-row {
+  isolation:isolate; position:relative; grid-template-columns:repeat(7,minmax(0,1fr));
+  row-gap:4px; min-width:0; min-height:108px; background:#fff;
+}
+.days-grid.edit-mode .week-row .day-card {
+  min-width:0; border-right:0; border-bottom:1px solid #cfdbea;
+  padding:0; transition:none; overflow:visible;
+}
+.days-grid.edit-mode .week-row .day-number-row {
+  min-height:36px; padding:5px 7px; margin:0; flex-wrap:nowrap; gap:3px; align-items:center;
+}
+.edit-mode .day-number-row .day-load {
+  min-width:0; color:#465e79; font-size:11.5px; font-weight:600;
+  white-space:nowrap; line-height:18px; padding:0 4px; border-radius:5px; background:#edf2f8;
+}
+.edit-mode .day-card.selected .day-load { background:#d9e9ff; color:#0b4d95; }
+.edit-mode .day-card.selected { box-shadow:none !important; background:#eef5ff !important; }
+.edit-mode .day-card.selected .day-number { color:#074eae; font-weight:750; }
+.edit-mode .day-card.selected.today .day-number { color:#fff; }
+.edit-mode .sc-divider {
+  grid-row:1/-1; min-width:0; pointer-events:none; z-index:3; box-shadow:inset 1px 0 #355d8d26;
+}
+.edit-mode .sc-divider:first-of-type { box-shadow:none; }
+.edit-mode .day-card.selected + .sc-divider {
+  box-shadow:inset 0 2px #1769c5,inset 0 -2px #1769c5,inset 1px 0 #226aca99,inset -1px 0 #226aca99;
+}
+.edit-mode .day-card:is(.sc-range,.drop) + .sc-divider { box-shadow:inset 0 0 0 2px #216fd0; }
+.edit-mode .week-row .edit-bar {
+  height:auto; min-height:29px; min-width:0; align-self:stretch; margin:0 4px;
+  padding:5px 7px; line-height:1.35; border-radius:6px;
+  gap:5px; font-size:12.5px; cursor:grab; font-weight:650;
+}
+.edit-mode .week-row .edit-bar:active { cursor:grabbing; }
+.edit-mode .week-row .edit-bar:hover,.edit-mode .week-row .edit-bar:focus-visible {
+  filter:none; outline:1px solid currentColor; outline-offset:-1px;
+}
+.edit-mode .week-row .edit-bar.is-urgent { outline:2px solid var(--accent-red); outline-offset:-2px; }
+.edit-mode .week-row .edit-bar.cont-left { margin-left:2px; border-radius:2px 6px 6px 2px; }
+.edit-mode .week-row .edit-bar.cont-right { margin-right:2px; border-top-right-radius:2px; border-bottom-right-radius:2px; }
+.edit-mode .week-row .bar-name { flex:0 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.edit-mode .week-row .bar-sub { margin:0; flex:0 10000 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.edit-mode .week-row .end-mark { font-size:11px; padding:2px 5px; border-radius:4px; background:#ffffff91; color:#263e57; font-weight:600; }
+.edit-mode .week-row .sc-arrow { flex:none; font-size:15px; font-weight:700; line-height:1; }
+.edit-mode .edit-bar .sc-prefix { flex:none; font-size:11px; }
+.edit-mode .edit-bar .sc-prefix:empty { display:none; }
+@container (max-width:280px) {
+  .edit-mode .week-row .edit-bar .bar-sub { display:none; }
+  .edit-mode .week-row .edit-bar .bar-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; overflow-wrap:anywhere; }
+}
+@container (max-width:185px) {
+  .edit-mode .week-row .edit-bar .end-mark { display:none; }
+}
+@container (max-width:90px) {
+  .edit-mode .week-row .edit-bar .sc-prefix { display:none; }
+  .edit-mode .week-row .edit-bar .bar-name { display:block; white-space:nowrap; }
+}
+#dayPanel .sc-detail { display:block; width:100%; padding:9px 2px; border:0; border-top:1px solid #dbe6f3; text-align:left; cursor:pointer; color:var(--text-primary); background:transparent; font-size:13px; }
+#dayPanel .sc-detail:hover { background:#e6f0ff; }
+#dayPanel .sc-detail strong,#dayPanel .sc-detail span { display:block; overflow-wrap:anywhere; white-space:normal; }
+#dayPanel .sc-detail span { color:#415775; margin-top:3px; font-size:12px; line-height:1.45; }
+body.team .edit-mode .day-card:hover .day-number-row { padding-right:7px; }
+@media (min-width:1101px) and (hover:hover) {
+  body.team .edit-mode .day-card:is(:hover,:focus-within) .day-load { visibility:hidden; }
+}
+@media(max-width:768px) {
+  .days-grid.edit-mode .week-row { row-gap:3px; min-height:74px; }
+  .days-grid.edit-mode .week-row .day-number-row { flex-direction:column; align-items:center; justify-content:flex-start; gap:1px; padding:3px 1px; }
+  .edit-mode .day-number-row .day-load,.edit-mode .day-number-row .hol-name { font-size:11px; line-height:14px; flex:0 0 auto; max-width:100%; white-space:nowrap; }
+  .edit-mode .day-card .day-number { line-height:17px; }
+  .edit-mode .week-row .edit-bar { margin:0 2px; padding:4px 3px; font-size:12px; gap:2px; min-height:26px; }
+  .edit-mode .week-row .edit-bar .bar-name { white-space:nowrap; display:block; }
+  .edit-mode .week-row .edit-bar .sc-arrow { font-size:12px; }
+}
+.edit-mode .week-row .edit-bar .bar-name { word-break:keep-all; overflow-wrap:anywhere; }
+.edit-mode .week-row .edit-bar .bar-sub { margin-left:3px; }
+@media(max-width:768px){
+  .edit-mode .week-row:has(.hol-name) { grid-template-rows:var(--holiday-rows) !important; }
+  .edit-mode .week-row .day-number-row .hol-name { line-height:13px; height:13px; }
+  .edit-mode .week-row .day-card .day-number-row { gap:1px; }
+}
+</style>
 </head>
 <body>
 
@@ -776,7 +1133,7 @@
           <span class="cal-gap"></span>
           <select id="calManager" class="form-control" onchange="calManager = this.value; renderCalendar()" aria-label="담당자"></select>
           <button class="btn-action team-only" onclick="openEventForm()">휴가·미팅 추가</button>
-          <button class="btn-action pri team-only" onclick="openAddForm()">촬영·편집 추가</button>
+          <button class="btn-action pri team-only" onclick="openAddForm(scSelected())">촬영·편집 추가</button>
         </div>
         <div class="traffic-legend" id="trafficLegend"><span>하루 촬영</span><span class="traffic-dot green">가능</span><span>0건</span><span class="traffic-dot yellow">조율</span><span>1~2건</span><span class="traffic-dot red">마감</span><span>3건 이상</span></div>
         <div class="calendar-container">
@@ -2211,7 +2568,7 @@
       const st = parseDateParts(r.editStart), fi = parseDateParts(r.teamFinish), md = p => fmtMD(dateFromParts(p));
       return `<div class="plan-line"><div>편집자 <strong>${esc(editorText(r))}</strong><br>${st || fi ? `${st ? md(st) : "시작일 미정"} ~ ${fi ? md(fi) : "종료일 미정"}` : "기간 미정"}</div><button class="btn-action sec" onclick="openPlanForm(${r.idx})">정하기</button></div>`;
     }
-    function openPlanForm(idx) {
+    function openPlanForm(idx, preset) {
       const r = gData.requests[idx];
       if (!r) return;
       ensureTeam(() => {
@@ -2220,11 +2577,11 @@
           <p class="form-text"><strong>${esc(displayName(r))}</strong><br>담당자 ${esc(r.manager || "미배정")} · 희망 마감 ${esc(r.deadLine)}</p>
           <div class="form-grid">
             <div class="full"><label for="fEditor">편집자</label><input id="fEditor" class="form-control" list="fEditors" value="${esc(r.editor || "")}" placeholder="여러 명이면 쉼표로"><datalist id="fEditors">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist></div>
-            <div><label for="fStart">편집 시작일</label><input type="date" id="fStart" class="form-control" value="${v(r.editStart)}"></div>
-            <div><label for="fFinish">예상 종료일</label><input type="date" id="fFinish" class="form-control" value="${v(r.teamFinish)}"></div>
+            <div><label for="fStart">편집 시작일</label><input type="date" id="fStart" class="form-control" value="${preset ? preset.start : v(r.editStart)}"></div>
+            <div><label for="fFinish">예상 종료일</label><input type="date" id="fFinish" class="form-control" value="${preset ? preset.finish : v(r.teamFinish)}"></div>
           </div>
           ${/@/.test(r.email || "") ? '<label class="form-check"><input type="checkbox" id="fNotify" checked> 예상 종료일이 바뀌면 신청자에게 메일 보내기</label>' : ""}
-          <p class="form-hint">예상 종료일은 신청자에게 '영상팀 예상 완료'로 보입니다.</p>`, "저장", async () => {
+          <p class="form-hint">기존 기간 ${v(r.editStart) || "미정"} ~ ${v(r.teamFinish) || "미정"}<br>예상 종료일은 신청자에게 '영상팀 예상 완료'로 보입니다.</p>`, "저장", async () => {
           const start = fv("fStart"), finish = fv("fFinish"), editor = fv("fEditor").trim(), n = document.getElementById("fNotify");
           if (start && finish && start > finish) throw Error("편집 시작일이 예상 종료일보다 늦습니다.");
           const shootDay = v(r.shootDate);
@@ -2240,6 +2597,7 @@
           }
           return ok;
         });
+        scCheck("plan",r);
       });
     }
 
@@ -2514,7 +2872,7 @@
     function makeBar(it, contL, contR) {
       const r = it.r, bar = document.createElement("div"), today = new Date(); today.setHours(0, 0, 0, 0);
       bar.className = `edit-bar ${deptClassOf(r.dept).cls}${isUrgent(r) ? " is-urgent" : ""}${it.end < today ? " is-past" : ""}${contL ? " cont-left" : ""}${contR ? " cont-right" : ""}`;
-      bar.title = `${displayName(r)}\n${r.dept} · 편집 ${editorText(r)}\n${fmtMD(it.start)} ~ ${fmtMD(it.end)} (${it.kind === "finish" ? "영상팀 예상 완료일" : "희망 마감일"})${isTeam() ? "\n끌어서 놓으면 예상 완료일이 바뀝니다" : ""}`;
+      bar.title = `${displayName(r)}\n${r.dept} · 편집 ${editorText(r)}\n${fmtMD(it.start)} ~ ${fmtMD(it.end)} (${it.kind === "finish" ? "영상팀 예상 완료일" : "희망 마감일"})${isTeam() ? "\n끌어서 종료일 또는 기간 전체 이동" : ""}`;
       bar.innerHTML = barHtml(it, contL, contR);
       bar.dataset.idx = r.idx; bar.draggable = isTeam();
       bar.onclick = () => openDetailModal(r.idx);
@@ -2630,7 +2988,8 @@
 
         const row = document.createElement("div");
         row.className = "week-row";
-        row.style.gridTemplateRows = `30px ${lanes ? `repeat(${lanes}, auto)` : ""} minmax(6px, 1fr)`;
+        row.style.setProperty("--holiday-rows", `minmax(56px,auto) ${lanes ? `repeat(${lanes}, auto)` : ""} minmax(6px, 1fr)`);
+        row.style.gridTemplateRows = `minmax(36px,auto) ${lanes ? `repeat(${lanes}, auto)` : ""} minmax(6px, 1fr)`;
 
         week.forEach((item, i) => {
           const load = segs.filter(sg => sg.s <= i && sg.e >= i).length;
@@ -2641,12 +3000,29 @@
           cell.style.gridRow = `1 / span ${lanes + 2}`;
           cell.innerHTML = `<div class="day-number-row"><span class="day-number">${calRoll && item.day === 1 ? item.month + "/1" : item.day}</span>${holTag(wDates[i])}${load ? `<span class="day-load">${load}건</span>` : ""}</div>`;
           cell.onclick = () => selectDay(cell.dataset.date);
+          scDaySetup(cell);
           row.appendChild(cell);
+          const rule = document.createElement("span");
+          rule.className = "sc-divider";
+          rule.style.gridColumn = String(i+1);
+          rule.setAttribute("aria-hidden","true");
+          row.appendChild(rule);
         });
 
         // 막대
         segs.forEach(sg => {
           const bar = makeBar(sg.it, sg.contL, sg.contR);
+          const r = sg.it.r;
+          const label = displayName(r);
+          const info = [editorsOf(r).join(", ") || "편집자 미정", r.work, summaryOf(r)].filter(Boolean).join(" · ");
+          const mark = sg.it.kind==="finish" ? "완료 예정" : "희망 마감";
+          const prefix = [isUrgent(r)?"급건":"", /수정 작업/.test(r.videoType)?"수정":""].filter(Boolean).join(" ");
+          bar.innerHTML = (sg.contL ? '<span class="sc-arrow" aria-hidden="true">‹</span>' : "")
+            + `<span class="sc-prefix">${prefix}</span><span class="bar-name">${esc(label)}</span><span class="bar-sub">${esc(info)}</span>`
+            + (sg.contR ? '<span class="sc-arrow" style="margin-left:auto" aria-hidden="true">›</span>' : `<span class="end-mark">${mark}</span>`);
+          bar.tabIndex=0; bar.setAttribute("role","button");
+          bar.setAttribute("aria-label",bar.title.split("\n").slice(0,3).join(" · "));
+          bar.onkeydown=e=>{ if(e.key==="Enter" || e.key===" "){ e.preventDefault(); bar.click(); } };
           bar.style.gridColumn = `${sg.s + 1} / ${sg.e + 2}`;
           bar.style.gridRow = `${sg.lane + 2}`;
           row.appendChild(bar);
@@ -2756,7 +3132,7 @@
       document.getElementById("editViewSeg").style.display = edit ? "" : "none";
       document.getElementById("trafficLegend").style.display = edit ? "none" : "";
       document.getElementById("calModeDesc").innerText = (edit ? "막대는 편집 시작일부터 예상 완료일까지입니다. 정하지 않은 의뢰는 촬영일(없으면 접수일)부터 희망 마감일까지, 편집자는 담당자로 표시합니다."
-        : "승인된 촬영만 표시합니다.") + (isTeam() ? (edit ? " 막대를 끌어서 놓으면 예상 완료일이 바뀝니다." : " 일정을 끌어서 다른 날에 놓으면 날짜가 바뀝니다.") : "");
+        : "승인된 촬영만 표시합니다.") + (isTeam() ? (edit ? " 막대를 끌어 종료일 또는 기간 전체를 이동하세요. 달력의 빈칸을 여러 날 드래그하면 편집 기간을 배정할 수 있습니다." : " 빈칸을 두 번 눌러 추가하거나, 일정을 끌어 날짜를 변경하세요.") : "");
       document.getElementById("calManager").innerHTML = `<option value="">${edit ? "편집자" : "담당자"} 전체</option>` + names.map(n => `<option${n === calManager ? " selected" : ""}>${esc(n)}</option>`).join("") + `<option value="-"${calManager === "-" ? " selected" : ""}>미배정</option>`;
       const depts = {};
       (gData.requests || []).forEach(r => { if (r.dept !== "-") depts[r.dept] = deptClassOf(r.dept).cls; });
@@ -2779,6 +3155,7 @@
             return `<div class="event-chip ${deptClassOf(r.dept).cls}${isUrgent(r) ? " is-urgent" : ""}" data-idx="${r.idx}" draggable="${isTeam()}" onclick="event.stopPropagation(); openDetailModal(${r.idx})" title="${esc([displayName(r), r.dept, whenText(r), "담당 " + (r.manager || "미배정")].join("\n"))}">
               <span class="ev-top">${isUrgent(r) ? "<b>급건</b> " : ""}${esc(displayName(r))}</span>${sub ? `<span class="ev-sub ev-when">${esc(sub)}</span>` : ""}${summaryOf(r) ? `<span class="ev-sub">${esc(summaryOf(r))}</span>` : ""}</div>`;
           }).join("");
+        scDaySetup(cell);
         grid.appendChild(cell);
       });
     }
@@ -2793,12 +3170,17 @@
     function renderDayPanel() {
       const d = fromYmd(selectedDay), p = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
       const row = (r, time) => `<button class="day-item" onclick="openDetailModal(${r.idx})"><span class="di-time">${time}</span><span class="di-body"><strong>${esc(displayName(r))}</strong>${isUrgent(r) ? URGENT_BADGE : ""}<span>${esc([summaryOf(r), r.shootPlace !== "-" ? r.shootPlace : "", "담당 " + (r.manager || "미배정")].filter(Boolean).join(" · "))}</span></span></button>`;
-      const shoots = getCalendarEvents(p), ends = isTeam() ? editItems().filter(it => ymd(it.end) === selectedDay) : [], vac = vacationsOn(d);
+      const showSpan=isTeam() && calendarMode==="edit" && editView==="week";
+      const shoots = getCalendarEvents(p), ends = isTeam() ? editItems().filter(it => showSpan ? it.start<=d && it.end>=d : ymd(it.end)===selectedDay) : [], vac = vacationsOn(d);
+      const spanRow = it => {
+        const r=it.r, info=[fmtMD(it.start)+"~"+fmtMD(it.end), editorText(r)||"편집자 미정",it.kind==="finish"?"완료 예정":"희망 마감"].join(" · ");
+        return `<button type="button" class="sc-detail" onclick="openDetailModal(${r.idx})"><strong>${isUrgent(r)?"급건 · ":""}${esc(displayName(r))}</strong><span>${esc(info)}</span></button>`;
+      };
       document.getElementById("dayPanel").innerHTML = `<h3>${p.month}월 ${p.day}일 ${DOW_KO[d.getDay()]}요일${selectedDay === ymd(new Date()) ? " · 오늘" : ""}${holidayOf(d) ? ` · ${esc(holidayOf(d))}` : ""}${isTeam() ? `<button class="link-btn" onclick="openAddForm('${selectedDay}')">추가</button>` : ""}</h3>`
         + (shoots.length ? "<h4>촬영</h4>" + shoots.map(r => row(r, timeOf(r) || "시간 미정")).join("") : "")
-        + (ends.length ? "<h4>편집 마감</h4>" + ends.map(it => row(it.r, it.kind === "finish" ? "완료" : "마감")).join("") : "")
+        + (showSpan ? (ends.length ? "<h4>편집 일정 · "+ends.length+"건</h4>"+ends.sort((a,b)=>a.end-b.end).map(spanRow).join("") : "") : ends.length ? "<h4>편집 마감</h4>" + ends.map(it => row(it.r, it.kind === "finish" ? "완료" : "마감")).join("") : "")
         + (vac.length ? `<h4>${isTeam() ? "휴가·기타 일정" : "휴가"}</h4>` + vac.map(v => { const tag = isTeam() ? "button" : "div"; return `<${tag} class="day-item" ${clickEvent(v)}><span class="di-time">${v.time ? v.time.slice(0, 5) : isLeave(v) ? "휴가" : "종일"}</span><span class="di-body"><strong>${esc(eventMain(v))}</strong><span>${esc([eventSub(v), v.time.length > 5 ? v.time : "", v.memo].filter(Boolean).join(" · "))}</span></span></${tag}>`; }).join("") : "")
-        + (shoots.length || ends.length || (isTeam() && vac.length) ? "" : `<p class="side-empty">잡힌 ${isTeam() ? "일정" : "촬영"}이 없습니다.</p>`);
+        + (shoots.length || ends.length || (isTeam() && vac.length) ? "" : `<p class="side-empty">잡힌 ${isTeam() ? "일정" : "촬영"}이 없습니다.</p>`) + scPlanButton(selectedDay);
     }
 
     // ── 오른쪽 칸(영상팀만): 챙길 의뢰 — 앞으로의 일정과 최근 30일 것만, '완료'·숨김·승인 대기는 제외 ──
@@ -2857,23 +3239,177 @@
     }
 
     // ── 끌어다 놓기 (영상팀 로그인 상태) ──
-    let dragIdx = null;
+    // Calendar helpers. Persist through the existing authenticated form handlers only.
+    function scDate(v) {
+      const d = dateFromParts(parseDateParts(v));
+      return d && d.getFullYear() > 2000 ? ymd(d) : "";
+    }
+    function scShift(day, delta) {
+      const d = fromYmd(day); d.setDate(d.getDate() + delta); return ymd(d);
+    }
+    function scDistance(a,b) { return Math.round((fromYmd(b)-fromYmd(a))/86400000); }
+    function scActive(r) { return !!r.status && !/대기|반려|취소/.test(r.status); }
+    function scSelected() {
+      return document.querySelector('#calDaysGrid [data-date="'+selectedDay+'"]') ? selectedDay :
+        (document.querySelector('#calDaysGrid [data-date="'+ymd(new Date())+'"]')?.dataset.date ||
+         document.querySelector('#calDaysGrid [data-date]')?.dataset.date || ymd(new Date()));
+    }
+    function scPlanChoices(start,finish) {
+      if (!isTeam()) return;
+      const pool = gData.requests.filter(r => scActive(r) && !isPendingStatus(r.status) && !r.hidden && r.work !== "완료" && !isShootOnly(r));
+      const duration = scDistance(start,finish)+1;
+      openForm("편집 기간 배정", `
+        <div class="sc-period">${start} → ${finish} · ${duration}일</div>
+        <label class="edit-label" for="scFind">프로젝트 찾기</label>
+        <input type="search" id="scFind" class="form-control" placeholder="프로젝트, 부서, 편집자">
+        <div class="sc-results" id="scResults"></div>
+        <p class="form-hint">진행 중인 의뢰를 선택한 다음 편집자와 기간을 확인하고 저장하세요. 주말을 포함한 기간입니다.</p>`, "선택", () => { const hit=box.querySelector("button"); if(hit) hit.click(); return false; });
+      const input = document.getElementById("scFind"), box = document.getElementById("scResults");
+      function update() {
+        const q = input.value.trim().toLowerCase();
+        box.replaceChildren();
+        for (const r of pool) {
+          const sub = [r.dept, editorText(r), "희망 마감 " + (r.deadLine || "미정")].join(" · ");
+          if (!(displayName(r)+" "+sub).toLowerCase().includes(q)) continue;
+          const button = document.createElement("button");
+          button.type = "button"; button.className = "sc-result";
+          button.innerHTML = "<strong>"+esc(displayName(r))+"</strong><span>"+esc(sub)+"</span>";
+          button.onclick = () => {
+            if (!isTeam() || gData.requests[r.idx] !== r) { closeForm(); toast("목록이 갱신됐습니다. 다시 선택해 주세요.",true); return; }
+            openPlanForm(r.idx,{start,finish});
+          };
+          box.append(button);
+        }
+        const submit = document.getElementById("formSubmit"); submit.innerText = box.childElementCount === 1 ? "선택" : "첫 항목 선택"; submit.disabled = !box.childElementCount;
+        if (!box.childElementCount) box.textContent = "배정할 수 있는 의뢰가 없습니다.";
+      }
+      input.oninput = update; update();
+    }
+    function scPlanButton(day) {
+      if (!isTeam()) return "";
+      return `<button type="button" class="sc-plan" onclick="scPlanChoices('${day}','${day}')">편집 기간 배정</button>`;
+    }
+    function scDaySetup(cell) {
+      if (!isTeam()) return;
+      const day = cell.dataset.date;
+      const add = document.createElement("button");
+      add.type = "button"; add.className = "sc-add"; add.textContent = "+";
+      add.title = day + " 일정 추가"; add.setAttribute("aria-label",add.title);
+      add.onclick = e => { e.stopPropagation(); if(isTeam()) openAddForm(day); };
+      cell.querySelector(".day-number-row").append(add);
+      cell.ondblclick = e => {
+        if (!isTeam() || e.target.closest("button,.vac-bar,[data-idx]")) return;
+        openAddForm(day);
+      };
+    }
+    function scCheck(kind,r) {
+      const body = document.getElementById("formBody");
+      const panel = document.createElement("div");
+      panel.setAttribute("role","status"); panel.className = "sc-check"; body.append(panel);
+      function update(){
+        const notes = [], all = gData.requests.filter(x => scActive(x) && (!r || x.row !== r.row));
+        const shoot = kind==="shoot" || (kind==="add" && fv("fKind").includes("촬영"));
+        const plan = kind==="plan";
+        const day = shoot ? fv("fDate") : plan ? fv("fStart") || fv("fFinish") : kind==="add" ? fv("fFinish") : fv("fDate");
+        const last = plan ? fv("fFinish") || day : day;
+        const people = kind==="add" ? managersOf({manager:fv("fManager")}) : shoot ? managersOf(r) :
+          plan ? editorsOf({editor:fv("fEditor"),manager:r.manager}) : editorsOf(r);
+        const match = names => people.some(n => names.includes(n));
+        if (day && last && day<=last) {
+          if (shoot) {
+            const same = all.filter(x=>scDate(x.shootDate)===day);
+            if(same.length>=3) notes.push("이미 촬영 "+same.length+"건 · 하루 마감 기준에 도달했습니다.");
+            for(const x of same) {
+              if(match(managersOf(x))) notes.push((timeOf(x) && timeOf(x)===fv("fTime") ? "같은 담당자·같은 시각" : "같은 담당자·같은 날")+" · "+(timeOf(x)||"시간 미정")+" "+displayName(x));
+            }
+            if (r && scDate(r.teamFinish) && day>scDate(r.teamFinish)) notes.push("촬영일이 예상 완료일보다 늦습니다.");
+            if (kind==="add" && fv("fKind")==="촬영+편집" && fv("fFinish") && day>fv("fFinish")) notes.push("촬영일이 예상 완료일보다 늦습니다.");
+          } else {
+            const due = r ? scDate(r.deadLine) : fv("fDeadline");
+            if (due && last>due) notes.push("희망 마감일 "+due+"을 넘깁니다.");
+            if (plan && scDate(r.shootDate)>day) notes.push("촬영일보다 먼저 편집을 시작합니다.");
+            for(const x of all) {
+              if (x.work==="완료" || isShootOnly(x) || !match(editorsOf(x))) continue;
+              const p=getEditSchedule(x);
+              if (p && ymd(p.start)<=last && ymd(p.end)>=day) notes.push("편집 기간 겹침 · "+displayName(x)+" ("+fmtMD(p.start)+"~"+fmtMD(p.end)+")");
+            }
+          }
+          for(const v of shownEvents()) {
+            if (ymd(v.start)<=last && ymd(v.end)>=day && match(managersOf({manager:v.name}))) notes.push(v.name+" · "+(v.kind||"휴가")+" "+fmtMD(v.start)+"~"+fmtMD(v.end));
+          }
+        }
+        panel.hidden = !notes.length;
+        panel.innerHTML = notes.length ? "<strong>저장 전 확인</strong><ul>"+notes.map(s=>"<li>"+esc(s)+"</li>").join("")+"</ul>" : "";
+      }
+      body.oninput=body.onchange=update; update();
+    }
+    function scEditDrop(r, anchor, day) {
+      const p=getEditSchedule(r);
+      if(!p || !isTeam()) return;
+      const start=ymd(p.start), end=ymd(p.end);
+      const offset=scDistance(anchor || start,day);
+      const a=scShift(start,offset), b=scShift(end,offset);
+      openForm("편집 일정 이동",`<p class="form-text"><strong>${esc(displayName(r))}</strong></p>
+        <p class="form-hint">달력 표시 기간　${start} ~ ${end}</p>
+        <label class="sc-option"><input type="radio" name="scHow" value="finish" checked><span>종료일만 변경<small>예상 완료일　${day}</small></span></label>
+        <label class="sc-option"><input type="radio" name="scHow" value="span"><span>기간 전체 이동<small>${a} ~ ${b} · ${scDistance(a,b)+1}일</small></span></label>
+        <p class="form-hint">기간 이동은 막대를 잡은 날짜를 기준으로 주말을 포함해 계산합니다. 다음 화면에서 수정 후 저장하세요.</p>`,"다음",()=>{
+          if (!isTeam() || gData.requests[r.idx]!==r) throw Error("목록이 갱신됐습니다. 일정을 다시 선택해 주세요.");
+          if (document.querySelector('input[name="scHow"]:checked').value==="span") openPlanForm(r.idx,{start:a,finish:b});
+          else openMoveForm(r.idx,"edit",day);
+          return false;
+        });
+    }
+    function scRange(grid, cellAt) {
+      let first="", last="";
+      function reset(){
+        first=last="";
+        grid.querySelectorAll(".sc-range").forEach(c=>c.classList.remove("sc-range"));
+      }
+      grid.addEventListener("pointerdown",e=>{
+        if(!isTeam() || calendarMode!=="edit" || editView!=="week" || e.button!==0 || e.pointerType!=="mouse" || e.target.closest("button,[data-idx]")) return;
+        first=e.target.closest(".day-card")?.dataset.date || "";
+      });
+      window.addEventListener("pointermove",e=>{
+        if(!first || !(e.buttons&1)) return;
+        const key=cellAt(e)?.dataset.date;
+        if(!key || key===last) return;
+        last=key;
+        const [a,b]=[first,last].sort();
+        grid.querySelectorAll(".day-card").forEach(c=>c.classList.toggle("sc-range",c.dataset.date>=a && c.dataset.date<=b));
+      });
+      window.addEventListener("pointerup",e=>{
+        if(!first) return;
+        const key=cellAt(e)?.dataset.date, from=first;
+        reset();
+        if (key && key!==from && isTeam() && calendarMode==="edit" && editView==="week") scPlanChoices(...[from,key].sort());
+      });
+      window.addEventListener("pointercancel",reset);
+      window.addEventListener("blur",reset);
+      window.addEventListener("keydown",e=>{if(e.key==="Escape")reset();});
+    }
+
+
+    let dragIdx = null, scAnchor = "", scDragged = null;
     (function () {
       const grid = document.getElementById("calDaysGrid");
-      const cellAt = e => document.elementsFromPoint(e.clientX, e.clientY).find(x => x.dataset && x.dataset.date);
+      const cellAt = e => document.elementsFromPoint(e.clientX, e.clientY).find(x => grid.contains(x) && x.dataset && x.dataset.date);
+      scRange(grid,cellAt);
       const clear = () => grid.querySelectorAll(".drop").forEach(x => x.classList.remove("drop"));
       grid.addEventListener("dragstart", e => {
         const el = e.target.closest && e.target.closest("[data-idx]");
         if (!el || !isTeam()) { e.preventDefault(); return; }
-        dragIdx = +el.dataset.idx; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", el.dataset.idx);
+        dragIdx = +el.dataset.idx; scDragged=gData.requests[dragIdx]; scAnchor=cellAt(e)?.dataset.date || ""; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", el.dataset.idx);
       });
       grid.addEventListener("dragover", e => { if (dragIdx === null) return; e.preventDefault(); const c = cellAt(e); clear(); if (c) c.classList.add("drop"); });
-      grid.addEventListener("dragend", () => { dragIdx = null; clear(); });
+      grid.addEventListener("dragend", () => { dragIdx = null; scDragged = null; scAnchor = ""; clear(); });
       grid.addEventListener("drop", e => {
         if (dragIdx === null) return;
         e.preventDefault();
         const c = cellAt(e), r = gData.requests[dragIdx], idx = dragIdx; dragIdx = null; clear();
-        if (!c || !r) return;
+        if (!c || !r || !isTeam()) return;
+        if (scDragged !== r) { toast("일정이 갱신됐습니다. 다시 선택해 주세요.",true); return; }
+        if (calendarMode==="edit") { scEditDrop(r,scAnchor,c.dataset.date); return; }
         const p = parseDateParts(calendarMode === "shoot" ? r.shootDate : r.teamFinish);
         if (p && ymd(dateFromParts(p)) === c.dataset.date) return;
         openMoveForm(idx, calendarMode, c.dataset.date);
@@ -3874,6 +4410,7 @@
     let formSubmitFn = null, formSeq = 0;
     function fv(id) { const el = document.getElementById(id); return el ? String(el.value).trim() : ""; }
     function openForm(title, html, label, onSubmit) {
+      document.getElementById("formBody").oninput = document.getElementById("formBody").onchange = null;
       formSeq++; formSubmitFn = onSubmit;
       document.getElementById("formTitle").innerText = title;
       document.getElementById("formBody").innerHTML = html;
@@ -3883,7 +4420,7 @@
       const first = document.querySelector("#formBody input, #formBody select, #formBody textarea");
       (first || b).focus();
     }
-    function closeForm() { formSeq++; document.getElementById("formModal").classList.remove("active"); }
+    function closeForm() { document.getElementById("formBody").oninput = document.getElementById("formBody").onchange = null; formSeq++; document.getElementById("formModal").classList.remove("active"); }
     async function submitForm() {
       const b = document.getElementById("formSubmit"), err = document.getElementById("formError"), seq = formSeq;
       if (b.disabled) return;
@@ -3938,6 +4475,7 @@
             finish: k === "촬영" ? "" : fv("fFinish"), deadline: k === "촬영" ? "" : fv("fDeadline"), manager: fv("fManager"), note: fv("fNote") }, deduct ? "일정을 추가하고 슬롯을 차감했습니다." : "일정을 추가했습니다.");
         });
         syncAddKind();
+        scCheck("add");
       });
     }
     function syncAddKind() {
@@ -3968,9 +4506,21 @@
           ${shoot ? `<div><label for="fTime">시간</label><input type="time" id="fTime" class="form-control" value="${timeOf(r)}"></div>` : ""}</div>
           ${/@/.test(r.email || "") ? '<label class="form-check"><input type="checkbox" id="fNotify" checked> 신청자에게 변경 메일 보내기</label>' : ""}`, "바꾸기", async () => {
           if (!fv("fDate")) throw Error("날짜를 입력해 주세요.");
+          if (!shoot && scDate(r.editStart)>fv("fDate")) throw Error("종료일이 편집 시작일보다 빠릅니다. 기간 전체를 옮기거나 시작일을 먼저 수정해 주세요.");
           const n = document.getElementById("fNotify");
-          return sendWebhook({ action: "moveSchedule", mode, ...reqKey(r), date: fv("fDate"), time: fv("fTime"), notify: n && n.checked ? "1" : "0" }, "일정을 바꿨습니다.");
+          const date=fv("fDate"), time=fv("fTime");
+          const ok=await sendWebhook({ action:"moveSchedule",mode,...reqKey(r),date,time,notify:n&&n.checked?"1":"0" },"일정을 바꿨습니다.");
+          if(ok && isTeam() && detailKey===keyOf(r) && document.getElementById("detailModal").classList.contains("active")){
+            const current=gData.requests.find(x=>x.row===r.row && keyOf(x)===keyOf(r));
+            if(current){
+              const stamp=date.replace(/-/g,". ")+(shoot&&time?" "+time:"");
+              if(shoot) current.shootDate=stamp; else current.teamFinish=stamp;
+              openDetailModal(current.idx);
+            }
+          }
+          return ok;
         });
+        scCheck(mode,r);
       });
     }
     // 편집 소요일(주말 제외) → 예상 완료일. 시작은 촬영일과 오늘 중 늦은 날
@@ -4164,6 +4714,30 @@
     renderPortfolioGrids();
     fetchDailyGeminiTrends();
     loadAllSheets();
+</script>
+<script>
+(() => {
+  const link = document.querySelector('header a.btn-action.pri[href^="https://docs.google.com/forms/"]');
+  if (!link) return;
+  link.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey || !window.matchMedia('(min-width: 900px) and (pointer: fine)').matches) return;
+    const width = Math.min(820, window.innerWidth - 48);
+    const height = Math.min(970, Math.max(550, window.innerHeight - 38));
+    const left = Math.round(window.screenX + (window.outerWidth - width) / 2);
+    const top = Math.round(window.screenY + Math.max(0, (window.outerHeight - height) / 2));
+    let popup;
+    try {
+      popup = window.open('about:blank', '_blank', 'popup=yes,scrollbars=yes,resizable=yes,width='+width+',height='+height+',left='+left+',top='+top);
+      if (!popup || popup.closed) return;
+      popup.opener = null;
+      popup.location.replace(link.href);
+      event.preventDefault();
+    } catch (_) {
+      if (popup) popup.close();
+    }
+  });
+})();
 </script>
 </body>
 </html>
